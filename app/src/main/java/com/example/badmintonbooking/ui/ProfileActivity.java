@@ -2,7 +2,9 @@ package com.example.badmintonbooking.ui;
 
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -15,15 +17,20 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 import com.example.badmintonbooking.R;
+import com.example.badmintonbooking.ui.admin.AdminDashboardActivity;
 import com.example.badmintonbooking.ui.owner.ManageCourtsActivity;
 import com.example.badmintonbooking.ui.owner.ManageTimeSlotsActivity;
 import com.example.badmintonbooking.ui.owner.OwnerDashboardActivity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+import com.google.firebase.auth.AuthCredential;
+import com.google.firebase.auth.EmailAuthProvider;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.*;
+
+import java.util.Locale;
 
 public class ProfileActivity extends AppCompatActivity {
 
@@ -31,7 +38,7 @@ public class ProfileActivity extends AppCompatActivity {
             "https://badminton-booking-9e3a2-default-rtdb.asia-southeast1.firebasedatabase.app/";
 
     private TextView tvProfileName, tvProfileEmail, tvProfileTrustScore;
-    private MaterialCardView cardLichSu, cardEditProfile;
+    private MaterialCardView cardLichSu, cardEditProfile, cardChangePassword;
     private MaterialButton btnSignOut;
     private DatabaseReference userRef;
     private ValueEventListener userListener;
@@ -52,6 +59,7 @@ public class ProfileActivity extends AppCompatActivity {
         tvProfileTrustScore = findViewById(R.id.tvProfileTrustScore);
         cardLichSu = findViewById(R.id.cardLichSu);
         cardEditProfile = findViewById(R.id.cardEditProfile);
+        cardChangePassword = findViewById(R.id.cardChangePassword);
         layoutOwnerSection = findViewById(R.id.layoutOwnerSection);
         layoutAdminSection = findViewById(R.id.layoutAdminSection);
         cardDuyetDon = findViewById(R.id.cardDuyetDon);
@@ -90,15 +98,15 @@ public class ProfileActivity extends AppCompatActivity {
         }
 
         if (cardKiemDuyetBai != null) {
-            cardKiemDuyetBai.setOnClickListener(v -> {
-                Intent intent = new Intent(ProfileActivity.this, MatchListActivity.class);
-                intent.putExtra("IS_ADMIN", true);
-                startActivity(intent);
-            });
+            cardKiemDuyetBai.setOnClickListener(v ->
+                    startActivity(new Intent(ProfileActivity.this, AdminDashboardActivity.class)));
         }
 
         cardLichSu.setOnClickListener(v -> startActivity(new Intent(ProfileActivity.this, HistoryActivity.class)));
         cardEditProfile.setOnClickListener(v -> showEditNameDialog());
+        if (cardChangePassword != null) {
+            cardChangePassword.setOnClickListener(v -> showChangePasswordDialog());
+        }
 
         setupBottomNavigation();
     }
@@ -123,6 +131,7 @@ public class ProfileActivity extends AppCompatActivity {
             tvProfileTrustScore.setVisibility(View.GONE);
             cardLichSu.setVisibility(View.GONE);
             cardEditProfile.setVisibility(View.GONE);
+            if (cardChangePassword != null) cardChangePassword.setVisibility(View.GONE);
             if (layoutOwnerSection != null) layoutOwnerSection.setVisibility(View.GONE);
             if (layoutAdminSection != null) layoutAdminSection.setVisibility(View.GONE);
 
@@ -142,6 +151,7 @@ public class ProfileActivity extends AppCompatActivity {
         tvProfileTrustScore.setVisibility(View.VISIBLE);
         cardLichSu.setVisibility(View.VISIBLE);
         cardEditProfile.setVisibility(View.VISIBLE);
+        if (cardChangePassword != null) cardChangePassword.setVisibility(View.VISIBLE);
         if (layoutOwnerSection != null) layoutOwnerSection.setVisibility(View.GONE);
         if (layoutAdminSection != null) layoutAdminSection.setVisibility(View.GONE);
 
@@ -245,7 +255,27 @@ public class ProfileActivity extends AppCompatActivity {
                     if (layoutAdminSection != null) layoutAdminSection.setVisibility(View.VISIBLE);
                     if (layoutOwnerSection != null) layoutOwnerSection.setVisibility(View.GONE);
                 } else {
-                    tvProfileTrustScore.setText("Vai trò: NGƯỜI CHƠI 🏸");
+                    double repScore = 5.0;
+                    Object repObj = snapshot.child("reputationScore").getValue();
+                    if (repObj instanceof Number) {
+                        repScore = ((Number) repObj).doubleValue();
+                    } else {
+                        Object trustObj = snapshot.child("trustScore").getValue();
+                        if (trustObj instanceof Number) {
+                            repScore = ((Number) trustObj).doubleValue();
+                        }
+                    }
+                    int repCount = 0;
+                    Object cntObj = snapshot.child("reputationCount").getValue();
+                    if (cntObj instanceof Number) {
+                        repCount = ((Number) cntObj).intValue();
+                    }
+                    String scoreLabel = String.format(Locale.getDefault(), "%.1f", repScore);
+                    if (repCount > 0) {
+                        tvProfileTrustScore.setText("Uy tín: " + scoreLabel + " ⭐ (" + repCount + " lượt)");
+                    } else {
+                        tvProfileTrustScore.setText("Uy tín: " + scoreLabel + " ⭐ • NGƯỜI CHƠI 🏸");
+                    }
                     if (layoutOwnerSection != null) layoutOwnerSection.setVisibility(View.GONE);
                     if (layoutAdminSection != null) layoutAdminSection.setVisibility(View.GONE);
                 }
@@ -286,6 +316,113 @@ public class ProfileActivity extends AppCompatActivity {
                 })
                 .setNegativeButton("Hủy", null)
                 .show();
+    }
+
+    private void showChangePasswordDialog() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null || user.getEmail() == null) {
+            Toast.makeText(this, "Vui lòng đăng nhập để đổi mật khẩu!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        float density = getResources().getDisplayMetrics().density;
+        int padH = (int) (20 * density);
+        int padV = (int) (12 * density);
+        int fieldPad = (int) (14 * density);
+        int marginBottom = (int) (12 * density);
+
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(padH, padV, padH, 0);
+
+        EditText etOldPass = createPasswordField("Mật khẩu hiện tại", fieldPad, marginBottom);
+        EditText etNewPass = createPasswordField("Mật khẩu mới (ít nhất 6 ký tự)", fieldPad, marginBottom);
+        EditText etConfirmPass = createPasswordField("Xác nhận mật khẩu mới", fieldPad, 0);
+
+        container.addView(etOldPass);
+        container.addView(etNewPass);
+        container.addView(etConfirmPass);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Đổi mật khẩu")
+                .setView(container)
+                .setPositiveButton("Cập nhật", null)
+                .setNegativeButton("Hủy", null)
+                .create();
+
+        dialog.setOnShowListener(d -> {
+            android.widget.Button btnOk = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            btnOk.setOnClickListener(v -> {
+                String oldPass = etOldPass.getText().toString().trim();
+                String newPass = etNewPass.getText().toString().trim();
+                String confirmPass = etConfirmPass.getText().toString().trim();
+
+                if (oldPass.isEmpty() || newPass.isEmpty() || confirmPass.isEmpty()) {
+                    Toast.makeText(ProfileActivity.this, "Vui lòng nhập đầy đủ các trường mật khẩu!", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (newPass.length() < 6) {
+                    Toast.makeText(ProfileActivity.this, "Mật khẩu mới phải từ 6 ký tự trở lên!", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (!newPass.equals(confirmPass)) {
+                    Toast.makeText(ProfileActivity.this, "Xác nhận mật khẩu mới không khớp!", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (oldPass.equals(newPass)) {
+                    Toast.makeText(ProfileActivity.this, "Mật khẩu mới phải khác mật khẩu hiện tại!", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                btnOk.setEnabled(false);
+                btnOk.setText("Đang xử lý...");
+
+                AuthCredential credential = EmailAuthProvider.getCredential(user.getEmail(), oldPass);
+                user.reauthenticate(credential)
+                        .addOnSuccessListener(aVoid -> user.updatePassword(newPass)
+                                .addOnSuccessListener(uVoid -> {
+                                    if (userRef != null) {
+                                        userRef.child("passwordUpdatedAt").setValue(System.currentTimeMillis());
+                                    }
+                                    Toast.makeText(ProfileActivity.this, "Đổi mật khẩu thành công!", Toast.LENGTH_SHORT).show();
+                                    dialog.dismiss();
+                                })
+                                .addOnFailureListener(e -> {
+                                    btnOk.setEnabled(true);
+                                    btnOk.setText("Cập nhật");
+                                    Toast.makeText(ProfileActivity.this,
+                                            "Lỗi cập nhật mật khẩu: " + e.getMessage(),
+                                            Toast.LENGTH_LONG).show();
+                                }))
+                        .addOnFailureListener(e -> {
+                            btnOk.setEnabled(true);
+                            btnOk.setText("Cập nhật");
+                            Toast.makeText(ProfileActivity.this,
+                                    "Mật khẩu hiện tại không đúng!",
+                                    Toast.LENGTH_LONG).show();
+                        });
+            });
+        });
+
+        dialog.show();
+    }
+
+    private EditText createPasswordField(String hint, int padding, int marginBottom) {
+        EditText et = new EditText(this);
+        et.setHint(hint);
+        et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        et.setTextColor(Color.parseColor("#0F172A"));
+        et.setHintTextColor(Color.parseColor("#64748B"));
+        et.setTextSize(14);
+        et.setBackgroundResource(R.drawable.bg_input_field);
+        et.setPadding(padding, padding, padding, padding);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        params.bottomMargin = marginBottom;
+        et.setLayoutParams(params);
+        return et;
     }
 
     @Override

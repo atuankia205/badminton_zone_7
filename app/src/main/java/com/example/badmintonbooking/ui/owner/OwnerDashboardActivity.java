@@ -41,7 +41,8 @@ public class OwnerDashboardActivity extends AppCompatActivity {
     private static final String DATABASE_URL =
             "https://badminton-booking-9e3a2-default-rtdb.asia-southeast1.firebasedatabase.app/";
 
-    private LinearLayout btnActionAddCourt, btnActionManageSchedule, btnActionManageBookings, btnActionScanQr;
+    private LinearLayout btnActionAddCourt, btnActionManageSchedule, btnActionManageBookings,
+            btnActionScanQr, btnActionRevenue, btnActionReviews;
     private TextView tvBusinessName, tvTotalBookings, tvTotalRevenue, tvViewAllBookings, tvEmptyBookings;
     private RecyclerView rvUpcomingBookings;
     private MaterialButton btnOwnerLogout;
@@ -84,6 +85,8 @@ public class OwnerDashboardActivity extends AppCompatActivity {
         btnActionManageSchedule = findViewById(R.id.btn_action_manage_schedule);
         btnActionManageBookings = findViewById(R.id.btn_action_manage_bookings);
         btnActionScanQr = findViewById(R.id.btn_action_scan_qr);
+        btnActionRevenue = findViewById(R.id.btn_action_revenue);
+        btnActionReviews = findViewById(R.id.btn_action_reviews);
         tvViewAllBookings = findViewById(R.id.tv_view_all_bookings);
         rvUpcomingBookings = findViewById(R.id.rv_upcoming_bookings);
         btnOwnerLogout = findViewById(R.id.btn_owner_logout);
@@ -123,6 +126,16 @@ public class OwnerDashboardActivity extends AppCompatActivity {
         if (btnActionScanQr != null) {
             btnActionScanQr.setOnClickListener(v ->
                     startActivity(new Intent(OwnerDashboardActivity.this, MainActivity.class)));
+        }
+
+        if (btnActionRevenue != null) {
+            btnActionRevenue.setOnClickListener(v ->
+                    startActivity(new Intent(OwnerDashboardActivity.this, OwnerRevenueActivity.class)));
+        }
+
+        if (btnActionReviews != null) {
+            btnActionReviews.setOnClickListener(v ->
+                    startActivity(new Intent(OwnerDashboardActivity.this, OwnerReviewsActivity.class)));
         }
 
         if (tvViewAllBookings != null) {

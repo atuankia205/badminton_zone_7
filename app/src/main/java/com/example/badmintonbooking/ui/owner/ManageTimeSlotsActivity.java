@@ -9,6 +9,8 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -47,8 +49,11 @@ import java.util.Map;
 
 public class ManageTimeSlotsActivity extends AppCompatActivity {
 
-    private EditText etSubCourtId, etTimeSlot;
+    private EditText etSubCourtId, etTimeSlot, etLockReason;
     private Switch switchLockStatus;
+    private RadioGroup rgLockType;
+    private RadioButton rbLockMaintenance, rbLockFixed;
+    private LinearLayout layoutLockOptions;
     private Button btnUpdateStatus;
     private MaterialButton btnSelectDate;
     private TextView tvOwnerCourtTitle, tvSelectedSubCourtOwner;
@@ -62,12 +67,17 @@ public class ManageTimeSlotsActivity extends AppCompatActivity {
     private String ownerCourtName = null;
     private int totalSubCourts = 6;
     private double courtBasePrice = 80000.0;
+    private double courtPeakPrice = 0.0;
+    private int peakStartHour = 17;
+    private int peakEndHour = 21;
 
     private String selectedSubCourt = "Sân 1";
     private String selectedDate;
     private String selectedSlotId = null;
     private String selectedSlotLabel = null;
     private final List<TimeSlot> currentSlots = new ArrayList<>();
+    private final Map<String, String> slotLockTypes = new HashMap<>();
+    private final Map<String, String> slotLockReasons = new HashMap<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -94,13 +104,24 @@ public class ManageTimeSlotsActivity extends AppCompatActivity {
 
         etSubCourtId = findViewById(R.id.etSubCourtId);
         etTimeSlot = findViewById(R.id.etTimeSlot);
+        etLockReason = findViewById(R.id.etLockReason);
         switchLockStatus = findViewById(R.id.switchLockStatus);
+        rgLockType = findViewById(R.id.rgLockType);
+        rbLockMaintenance = findViewById(R.id.rbLockMaintenance);
+        rbLockFixed = findViewById(R.id.rbLockFixed);
+        layoutLockOptions = findViewById(R.id.layoutLockOptions);
         btnUpdateStatus = findViewById(R.id.btnUpdateStatus);
         btnSelectDate = findViewById(R.id.btnSelectDate);
         tvOwnerCourtTitle = findViewById(R.id.tvOwnerCourtTitle);
         tvSelectedSubCourtOwner = findViewById(R.id.tvSelectedSubCourtOwner);
         layoutOwnerSubCourts = findViewById(R.id.layoutOwnerSubCourts);
         layoutSlotsList = findViewById(R.id.layoutSlotsList);
+
+        if (switchLockStatus != null && layoutLockOptions != null) {
+            layoutLockOptions.setVisibility(switchLockStatus.isChecked() ? View.VISIBLE : View.GONE);
+            switchLockStatus.setOnCheckedChangeListener((buttonView, isChecked) ->
+                    layoutLockOptions.setVisibility(isChecked ? View.VISIBLE : View.GONE));
+        }
 
         mDatabase = FirebaseDatabase.getInstance(BookingViewModel.DATABASE_URL).getReference();
 
@@ -230,9 +251,26 @@ public class ManageTimeSlotsActivity extends AppCompatActivity {
                                 totalSubCourts = ((Number) countObj).intValue();
                             }
 
+                            Object normalObj = snapshot.child("normalPrice").getValue();
                             Object priceObj = snapshot.child("price").getValue();
-                            if (priceObj instanceof Number && ((Number) priceObj).doubleValue() > 0) {
+                            if (normalObj instanceof Number && ((Number) normalObj).doubleValue() > 0) {
+                                courtBasePrice = ((Number) normalObj).doubleValue();
+                            } else if (priceObj instanceof Number && ((Number) priceObj).doubleValue() > 0) {
                                 courtBasePrice = ((Number) priceObj).doubleValue();
+                            }
+
+                            Object peakObj = snapshot.child("peakPrice").getValue();
+                            if (peakObj instanceof Number && ((Number) peakObj).doubleValue() > 0) {
+                                courtPeakPrice = ((Number) peakObj).doubleValue();
+                            }
+
+                            Object peakStartObj = snapshot.child("peakStartHour").getValue();
+                            if (peakStartObj instanceof Number) {
+                                peakStartHour = ((Number) peakStartObj).intValue();
+                            }
+                            Object peakEndObj = snapshot.child("peakEndHour").getValue();
+                            if (peakEndObj instanceof Number) {
+                                peakEndHour = ((Number) peakEndObj).intValue();
                             }
                         }
 
@@ -313,6 +351,8 @@ public class ManageTimeSlotsActivity extends AppCompatActivity {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 currentSlots.clear();
+                slotLockTypes.clear();
+                slotLockReasons.clear();
 
                 if (!snapshot.exists() || snapshot.getChildrenCount() == 0) {
                     initDefaultSlotsForDate(currentSlotsRef);
@@ -324,10 +364,22 @@ public class ManageTimeSlotsActivity extends AppCompatActivity {
                     String startTime = item.child("startTime").getValue(String.class);
                     String endTime = item.child("endTime").getValue(String.class);
                     String status = item.child("status").getValue(String.class);
-                    double price = courtBasePrice;
+                    String lockType = item.child("lockType").getValue(String.class);
+                    String lockReason = item.child("lockReason").getValue(String.class);
+
+                    double price = getPriceForStartTime(startTime);
                     Object pObj = item.child("price").getValue();
                     if (pObj instanceof Number && ((Number) pObj).doubleValue() > 0) {
                         price = ((Number) pObj).doubleValue();
+                    }
+
+                    if (sId != null) {
+                        if (lockType != null && !lockType.trim().isEmpty()) {
+                            slotLockTypes.put(sId, lockType.trim());
+                        }
+                        if (lockReason != null && !lockReason.trim().isEmpty()) {
+                            slotLockReasons.put(sId, lockReason.trim());
+                        }
                     }
 
                     currentSlots.add(new TimeSlot(
@@ -355,6 +407,18 @@ public class ManageTimeSlotsActivity extends AppCompatActivity {
         currentSlotsRef.addValueEventListener(currentSlotsListener);
     }
 
+    private double getPriceForStartTime(String startTime) {
+        if (courtPeakPrice > 0 && startTime != null && startTime.contains(":")) {
+            try {
+                int hour = Integer.parseInt(startTime.split(":")[0].trim());
+                if (hour >= peakStartHour && hour < peakEndHour) {
+                    return courtPeakPrice;
+                }
+            } catch (Exception ignored) {}
+        }
+        return courtBasePrice;
+    }
+
     private void initDefaultSlotsForDate(DatabaseReference ref) {
         String[] startTimes = {"06:00", "07:00", "08:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00"};
         String[] endTimes   = {"07:00", "08:00", "09:00", "16:00", "17:00", "18:00", "19:00", "20:00", "21:00"};
@@ -362,7 +426,8 @@ public class ManageTimeSlotsActivity extends AppCompatActivity {
         Map<String, Object> batchSlots = new HashMap<>();
         for (int i = 0; i < startTimes.length; i++) {
             String slotId = "slot_" + (i + 1);
-            TimeSlot s = new TimeSlot(slotId, ownerCourtId, selectedDate, startTimes[i], endTimes[i], courtBasePrice, "AVAILABLE");
+            double slotPrice = getPriceForStartTime(startTimes[i]);
+            TimeSlot s = new TimeSlot(slotId, ownerCourtId, selectedDate, startTimes[i], endTimes[i], slotPrice, "AVAILABLE");
             batchSlots.put(slotId, s);
         }
         ref.setValue(batchSlots);
@@ -398,6 +463,9 @@ public class ManageTimeSlotsActivity extends AppCompatActivity {
             int statusColor;
             String statusText;
 
+            final String lockType = sId != null ? slotLockTypes.get(sId) : null;
+            final String lockReason = sId != null ? slotLockReasons.get(sId) : null;
+
             if ("BOOKED".equals(status) || "HELD".equals(status)) {
                 bgColor = Color.parseColor("#F1F5F9");
                 strokeColor = Color.parseColor("#CBD5E1");
@@ -407,7 +475,8 @@ public class ManageTimeSlotsActivity extends AppCompatActivity {
                 bgColor = Color.parseColor("#FEE2E2");
                 strokeColor = isSelected ? Color.parseColor("#0F172A") : Color.parseColor("#EF4444");
                 statusColor = Color.parseColor("#DC2626");
-                statusText = "Đã khóa (LOCKED)";
+                String typeLabel = "FIXED".equalsIgnoreCase(lockType) ? "Lịch cố định" : "Bảo trì";
+                statusText = "Đã khóa • " + typeLabel;
             } else {
                 bgColor = Color.parseColor("#DCFCE7");
                 strokeColor = isSelected ? Color.parseColor("#0F172A") : Color.parseColor("#15803D");
@@ -419,10 +488,13 @@ public class ManageTimeSlotsActivity extends AppCompatActivity {
             card.setStrokeColor(strokeColor);
             card.setStrokeWidth((int) ((isSelected ? 2.5f : 1f) * density));
 
+            LinearLayout container = new LinearLayout(this);
+            container.setOrientation(LinearLayout.VERTICAL);
+            container.setPadding(padH, padV, padH, padV);
+
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(padH, padV, padH, padV);
 
             TextView tvTime = new TextView(this);
             tvTime.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -439,7 +511,23 @@ public class ManageTimeSlotsActivity extends AppCompatActivity {
 
             row.addView(tvTime);
             row.addView(tvSt);
-            card.addView(row);
+            container.addView(row);
+
+            if ("LOCKED".equals(status) && lockReason != null && !lockReason.isEmpty()) {
+                TextView tvReason = new TextView(this);
+                tvReason.setText("Ghi chú: " + lockReason);
+                tvReason.setTextSize(12);
+                tvReason.setTextColor(Color.parseColor("#991B1B"));
+                LinearLayout.LayoutParams rParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+                rParams.topMargin = (int) (4 * density);
+                tvReason.setLayoutParams(rParams);
+                container.addView(tvReason);
+            }
+
+            card.addView(container);
 
             card.setOnClickListener(v -> {
                 if ("BOOKED".equals(status) || "HELD".equals(status)) {
@@ -453,6 +541,16 @@ public class ManageTimeSlotsActivity extends AppCompatActivity {
                 selectedSlotLabel = label;
                 if (etTimeSlot != null) {
                     etTimeSlot.setText(selectedSubCourt + " • " + label);
+                }
+                if (etLockReason != null) {
+                    etLockReason.setText(lockReason != null ? lockReason : "");
+                }
+                if (rbLockFixed != null && rbLockMaintenance != null) {
+                    if ("FIXED".equalsIgnoreCase(lockType)) {
+                        rbLockFixed.setChecked(true);
+                    } else {
+                        rbLockMaintenance.setChecked(true);
+                    }
                 }
                 // Tự động gợi ý thao tác ngược lại với trạng thái hiện tại
                 if (switchLockStatus != null) {
@@ -485,6 +583,11 @@ public class ManageTimeSlotsActivity extends AppCompatActivity {
                 .child(date)
                 .child(slotId);
 
+        final String selectedLockType = (rbLockFixed != null && rbLockFixed.isChecked())
+                ? "FIXED" : "MAINTENANCE";
+        final String lockReasonText = (etLockReason != null)
+                ? etLockReason.getText().toString().trim() : "";
+
         btnUpdateStatus.setEnabled(false);
 
         slotRef.runTransaction(new Transaction.Handler() {
@@ -496,7 +599,15 @@ public class ManageTimeSlotsActivity extends AppCompatActivity {
                     return Transaction.abort();
                 }
 
-                currentData.child("status").setValue(isLocked ? "LOCKED" : "AVAILABLE");
+                if (isLocked) {
+                    currentData.child("status").setValue("LOCKED");
+                    currentData.child("lockType").setValue(selectedLockType);
+                    currentData.child("lockReason").setValue(lockReasonText.isEmpty() ? null : lockReasonText);
+                } else {
+                    currentData.child("status").setValue("AVAILABLE");
+                    currentData.child("lockType").setValue(null);
+                    currentData.child("lockReason").setValue(null);
+                }
                 return Transaction.success(currentData);
             }
 
@@ -514,8 +625,9 @@ public class ManageTimeSlotsActivity extends AppCompatActivity {
                             "Không thể khóa! Khung giờ " + displaySlot + " đã có khách đặt (BOOKED).",
                             Toast.LENGTH_LONG).show();
                 } else {
+                    String typeText = "FIXED".equals(selectedLockType) ? "Lịch cố định" : "Bảo trì";
                     String msg = isLocked
-                            ? "Đã khóa khung giờ " + displaySlot + " (LOCKED)"
+                            ? "Đã khóa " + displaySlot + " (" + typeText + ")"
                             : "Đã mở lại khung giờ " + displaySlot + " (AVAILABLE)";
                     Toast.makeText(ManageTimeSlotsActivity.this, msg, Toast.LENGTH_SHORT).show();
                 }

@@ -35,7 +35,6 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.RegisterActivity" />
-        <activity android:name=".ui.CreateMatchActivity" />
         <activity android:name=".ui.CreatePostActivity" />
         <activity android:name=".ui.ProfileActivity" />
         <activity android:name=".ui.MatchListActivity" />
@@ -47,6 +46,15 @@
         <activity android:name=".ui.owner.ManageCourtsActivity" />
         <activity android:name=".ui.owner.ManageTimeSlotsActivity" />
         <activity android:name=".ui.owner.OwnerDashboardActivity" />
+        <activity android:name=".ui.owner.OwnerRevenueActivity" />
+        <activity android:name=".ui.owner.OwnerReviewsActivity" />
+        <activity android:name=".ui.admin.AdminDashboardActivity" />
+        <activity android:name=".ui.admin.AdminUsersActivity" />
+        <activity android:name=".ui.admin.AdminApproveOwnersActivity" />
+        <activity android:name=".ui.admin.AdminApproveCourtsActivity" />
+        <activity android:name=".ui.admin.AdminModerationActivity" />
+        <activity android:name=".ui.admin.AdminReportsActivity" />
+        <activity android:name=".ui.admin.AdminStatsActivity" />
 
         <service
             android:name=".service.MyFirebaseMessagingService"

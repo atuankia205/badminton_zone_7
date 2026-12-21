@@ -142,6 +142,56 @@
                         app:cornerRadius="8dp" />
                 </LinearLayout>
             </LinearLayout>
+
+            <!-- Thanh thao tác phụ cho Người chơi: Chấm điểm uy tín & Báo cáo vi phạm -->
+            <LinearLayout
+                android:id="@+id/layout_player_extra_actions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_rate_teammate"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingHorizontal="8dp"
+                    android:text="⭐ Chấm uy tín"
+                    android:textAllCaps="false"
+                    android:textColor="@color/status_warning_text"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/bg_surface"
+                    app:cornerRadius="8dp"
+                    app:strokeColor="@color/border_default"
+                    app:strokeWidth="1dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_report_post"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingHorizontal="8dp"
+                    android:text="⚠ Báo cáo"
+                    android:textAllCaps="false"
+                    android:textColor="@color/status_error"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/bg_surface"
+                    app:cornerRadius="8dp"
+                    app:strokeColor="@color/border_default"
+                    app:strokeWidth="1dp" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

@@ -4,8 +4,11 @@ import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.Patterns;
+import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -25,6 +28,9 @@ public class RegisterActivity extends AppCompatActivity {
             "https://badminton-booking-9e3a2-default-rtdb.asia-southeast1.firebasedatabase.app/";
 
     private EditText etFullName, etPhone, etEmail, etPassword;
+    private EditText etOwnerCourtName, etOwnerCourtAddress;
+    private LinearLayout layoutOwnerRegExtra;
+    private RadioGroup rgRegisterRole;
     private Button btnRegister;
     private TextView tvGoToLogin;
     private FirebaseAuth mAuth;
@@ -42,11 +48,23 @@ public class RegisterActivity extends AppCompatActivity {
         etPhone = findViewById(R.id.etPhone);
         etEmail = findViewById(R.id.etRegEmail);
         etPassword = findViewById(R.id.etRegPassword);
+        etOwnerCourtName = findViewById(R.id.etOwnerCourtName);
+        etOwnerCourtAddress = findViewById(R.id.etOwnerCourtAddress);
+        layoutOwnerRegExtra = findViewById(R.id.layoutOwnerRegExtra);
+        rgRegisterRole = findViewById(R.id.rgRegisterRole);
         btnRegister = findViewById(R.id.btnRegister);
         tvGoToLogin = findViewById(R.id.tvGoToLogin);
 
-        tvGoToLogin.setOnClickListener(v -> finish());
+        if (rgRegisterRole != null) {
+            rgRegisterRole.setOnCheckedChangeListener((group, checkedId) -> {
+                boolean isOwner = (checkedId == R.id.rbRoleOwner);
+                if (layoutOwnerRegExtra != null) {
+                    layoutOwnerRegExtra.setVisibility(isOwner ? View.VISIBLE : View.GONE);
+                }
+            });
+        }
 
+        tvGoToLogin.setOnClickListener(v -> finish());
         btnRegister.setOnClickListener(v -> registerUser());
     }
 
@@ -55,6 +73,10 @@ public class RegisterActivity extends AppCompatActivity {
         String phone = etPhone.getText().toString().trim();
         String email = etEmail.getText().toString().trim();
         String password = etPassword.getText().toString().trim();
+
+        boolean isOwnerReg = rgRegisterRole != null && rgRegisterRole.getCheckedRadioButtonId() == R.id.rbRoleOwner;
+        String requestedCourtName = etOwnerCourtName != null ? etOwnerCourtName.getText().toString().trim() : "";
+        String requestedCourtAddress = etOwnerCourtAddress != null ? etOwnerCourtAddress.getText().toString().trim() : "";
 
         if (TextUtils.isEmpty(fullName) || TextUtils.isEmpty(phone)
                 || TextUtils.isEmpty(email) || TextUtils.isEmpty(password)) {
@@ -72,6 +94,11 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
+        if (isOwnerReg && requestedCourtName.isEmpty()) {
+            Toast.makeText(this, "Vui lòng nhập tên cụm sân dự kiến quản lý!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         setLoadingState(true);
 
         mAuth.createUserWithEmailAndPassword(email, password)
@@ -85,7 +112,7 @@ public class RegisterActivity extends AppCompatActivity {
                         return;
                     }
                     String userId = authResult.getUser().getUid();
-                    saveUserToDatabase(userId, fullName, email, phone);
+                    saveUserToDatabase(userId, fullName, email, phone, isOwnerReg, requestedCourtName, requestedCourtAddress);
                 })
                 .addOnFailureListener(this, e -> {
                     setLoadingState(false);
@@ -103,24 +130,44 @@ public class RegisterActivity extends AppCompatActivity {
                 });
     }
 
-    private void saveUserToDatabase(String userId, String fullName, String email, String phone) {
+    private void saveUserToDatabase(
+            String userId,
+            String fullName,
+            String email,
+            String phone,
+            boolean isOwnerReg,
+            String requestedCourtName,
+            String requestedCourtAddress
+    ) {
         HashMap<String, Object> userMap = new HashMap<>();
         userMap.put("_id", userId);
         userMap.put("fullName", fullName);
         userMap.put("email", email);
         userMap.put("phone", phone);
-        userMap.put("role", "PLAYER");
+        userMap.put("role", isOwnerReg ? "OWNER" : "PLAYER");
         userMap.put("status", "ACTIVE");
-        userMap.put("trustScore", 5);
+        userMap.put("approvalStatus", isOwnerReg ? "PENDING" : "APPROVED");
+        userMap.put("trustScore", 5.0);
+        userMap.put("reputationScore", 5.0);
+        userMap.put("reputationCount", 0);
         userMap.put("createdAt", System.currentTimeMillis());
+
+        if (isOwnerReg) {
+            userMap.put("requestedCourtName", requestedCourtName);
+            if (!requestedCourtAddress.isEmpty()) {
+                userMap.put("requestedCourtAddress", requestedCourtAddress);
+            }
+            userMap.put("ownerRequestedAt", System.currentTimeMillis());
+        }
 
         mDatabase.child("users").child(userId).setValue(userMap)
                 .addOnSuccessListener(aVoid -> {
                     setLoadingState(false);
                     mAuth.signOut();
-                    Toast.makeText(RegisterActivity.this,
-                            "Đăng ký tài khoản thành công!",
-                            Toast.LENGTH_SHORT).show();
+                    String msg = isOwnerReg
+                            ? "Đăng ký tài khoản Chủ sân thành công! Vui lòng chờ Admin phê duyệt."
+                            : "Đăng ký tài khoản thành công!";
+                    Toast.makeText(RegisterActivity.this, msg, Toast.LENGTH_LONG).show();
                     finish();
                 })
                 .addOnFailureListener(e -> {

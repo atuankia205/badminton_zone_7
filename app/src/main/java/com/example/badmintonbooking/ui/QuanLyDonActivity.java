@@ -1,5 +1,6 @@
 package com.example.badmintonbooking.ui;
 
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
@@ -12,6 +13,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -27,16 +29,21 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.*;
 
+import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class QuanLyDonActivity extends AppCompatActivity {
 
-    private TextView tvCourtName, tvBookingInfo, tvStatus, tvOwnerBookingListTitle;
-    private MaterialButton btnDuyetDon, btnTuChoi, btnHoanThanh;
+    private TextView tvCourtName, tvBookingInfo, tvStatus, tvPaymentStatusBadge, tvOwnerBookingListTitle;
+    private MaterialButton btnDuyetDon, btnTuChoi, btnHoanThanh, btnUpdatePayment;
+    private MaterialButton btnOwnerFilterAll, btnOwnerFilterPending, btnOwnerFilterConfirmed,
+            btnOwnerFilterCompleted, btnOwnerFilterRejected;
     private RecyclerView rvOwnerBookings;
 
     private DatabaseReference bookingsRef, userRef, timeSlotsRootRef;
@@ -50,9 +57,13 @@ public class QuanLyDonActivity extends AppCompatActivity {
     private final List<Booking> ownerBookingList = new ArrayList<>();
     private HistoryAdapter ownerBookingsAdapter;
 
-    // Tên sân và mã sân mà chủ sân này sở hữu
+    private String currentStatusFilter = "ALL";
+
+    // Tên sân và mã sân mà chủ sân này sở hữu (hỗ trợ cả sân chính + sân đề xuất đã duyệt)
     private String myCourtName = null;
     private String myCourtId = null;
+    private final Set<String> ownedCourtIds = new HashSet<>();
+    private final Set<String> ownedCourtNamesLower = new HashSet<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -80,11 +91,20 @@ public class QuanLyDonActivity extends AppCompatActivity {
         tvCourtName = findViewById(R.id.tvDetailCourtName);
         tvBookingInfo = findViewById(R.id.tvDetailTimeSlots);
         tvStatus = findViewById(R.id.tvDetailStatus);
+        tvPaymentStatusBadge = findViewById(R.id.tvPaymentStatusBadge);
         tvOwnerBookingListTitle = findViewById(R.id.tvOwnerBookingListTitle);
         btnDuyetDon = findViewById(R.id.btnChiTiet);
         btnTuChoi = findViewById(R.id.btnTuChoi);
         btnHoanThanh = findViewById(R.id.btnHoanThanh);
+        btnUpdatePayment = findViewById(R.id.btnUpdatePayment);
+        btnOwnerFilterAll = findViewById(R.id.btnOwnerFilterAll);
+        btnOwnerFilterPending = findViewById(R.id.btnOwnerFilterPending);
+        btnOwnerFilterConfirmed = findViewById(R.id.btnOwnerFilterConfirmed);
+        btnOwnerFilterCompleted = findViewById(R.id.btnOwnerFilterCompleted);
+        btnOwnerFilterRejected = findViewById(R.id.btnOwnerFilterRejected);
         rvOwnerBookings = findViewById(R.id.rvOwnerBookings);
+
+        setupStatusFilterButtons();
 
         if (rvOwnerBookings != null) {
             rvOwnerBookings.setLayoutManager(new LinearLayoutManager(this));
@@ -108,6 +128,56 @@ public class QuanLyDonActivity extends AppCompatActivity {
         timeSlotsRootRef = db.getReference("timeSlots");
 
         checkOwnerCourtAndLoad();
+    }
+
+    private void setupStatusFilterButtons() {
+        if (btnOwnerFilterAll != null) btnOwnerFilterAll.setOnClickListener(v -> applyStatusFilter("ALL"));
+        if (btnOwnerFilterPending != null) btnOwnerFilterPending.setOnClickListener(v -> applyStatusFilter("PENDING"));
+        if (btnOwnerFilterConfirmed != null) btnOwnerFilterConfirmed.setOnClickListener(v -> applyStatusFilter("CONFIRMED"));
+        if (btnOwnerFilterCompleted != null) btnOwnerFilterCompleted.setOnClickListener(v -> applyStatusFilter("COMPLETED"));
+        if (btnOwnerFilterRejected != null) btnOwnerFilterRejected.setOnClickListener(v -> applyStatusFilter("REJECTED_OR_CANCELLED"));
+        updateFilterButtonStyles();
+    }
+
+    private void applyStatusFilter(String filter) {
+        currentStatusFilter = filter;
+        updateFilterButtonStyles();
+        rebuildFilteredBookingList();
+    }
+
+    private void updateFilterButtonStyles() {
+        styleFilterButton(btnOwnerFilterAll, "ALL".equals(currentStatusFilter));
+        styleFilterButton(btnOwnerFilterPending, "PENDING".equals(currentStatusFilter));
+        styleFilterButton(btnOwnerFilterConfirmed, "CONFIRMED".equals(currentStatusFilter));
+        styleFilterButton(btnOwnerFilterCompleted, "COMPLETED".equals(currentStatusFilter));
+        styleFilterButton(btnOwnerFilterRejected, "REJECTED_OR_CANCELLED".equals(currentStatusFilter));
+    }
+
+    private void styleFilterButton(MaterialButton btn, boolean active) {
+        if (btn == null) return;
+        int primary = ContextCompat.getColor(this, R.color.brand_primary);
+        int surface = ContextCompat.getColor(this, R.color.bg_surface);
+        int textSecondary = ContextCompat.getColor(this, R.color.text_secondary);
+        int border = ContextCompat.getColor(this, R.color.border_default);
+
+        if (active) {
+            btn.setBackgroundTintList(ColorStateList.valueOf(primary));
+            btn.setTextColor(Color.WHITE);
+            btn.setStrokeColor(ColorStateList.valueOf(primary));
+        } else {
+            btn.setBackgroundTintList(ColorStateList.valueOf(surface));
+            btn.setTextColor(textSecondary);
+            btn.setStrokeColor(ColorStateList.valueOf(border));
+        }
+    }
+
+    private boolean matchesCurrentFilter(String status) {
+        String st = status != null ? status.toUpperCase() : "PENDING";
+        if ("ALL".equals(currentStatusFilter)) return true;
+        if ("REJECTED_OR_CANCELLED".equals(currentStatusFilter)) {
+            return "REJECTED".equals(st) || "CANCELLED".equals(st);
+        }
+        return currentStatusFilter.equalsIgnoreCase(st);
     }
 
     private String shortId(String id) {
@@ -164,12 +234,52 @@ public class QuanLyDonActivity extends AppCompatActivity {
                     myCourtId = null;
                 }
 
-                if (myCourtId == null && myCourtName == null) {
-                    showNoCourtConfiguredState();
-                    return;
-                }
+                ownedCourtIds.clear();
+                ownedCourtNamesLower.clear();
+                if (myCourtId != null) ownedCourtIds.add(myCourtId.trim().toLowerCase());
+                if (myCourtName != null) ownedCourtNamesLower.add(myCourtName.trim().toLowerCase());
 
-                loadBookingForMyCourtOnly();
+                // Kiểm tra thêm các cụm sân khác mà chủ sân này sở hữu trong node courts/
+                FirebaseDatabase.getInstance(BookingViewModel.DATABASE_URL).getReference("courts")
+                        .addListenerForSingleValueEvent(new ValueEventListener() {
+                            @Override
+                            public void onDataChange(@NonNull DataSnapshot courtsSnap) {
+                                String uid = currentUser.getUid();
+                                for (DataSnapshot cSnap : courtsSnap.getChildren()) {
+                                    String cOwnerId = cSnap.child("ownerId").getValue(String.class);
+                                    String cOwnerEmail = cSnap.child("ownerEmail").getValue(String.class);
+                                    boolean isMine = (cOwnerId != null && cOwnerId.equals(uid))
+                                            || (email != null && cOwnerEmail != null && cOwnerEmail.equalsIgnoreCase(email));
+                                    if (isMine) {
+                                        if (cSnap.getKey() != null) {
+                                            ownedCourtIds.add(cSnap.getKey().trim().toLowerCase());
+                                            if (myCourtId == null) myCourtId = cSnap.getKey().trim();
+                                        }
+                                        String dbName = cSnap.child("courtName").getValue(String.class);
+                                        if (dbName != null && !dbName.trim().isEmpty()) {
+                                            ownedCourtNamesLower.add(dbName.trim().toLowerCase());
+                                            if (myCourtName == null) myCourtName = dbName.trim();
+                                        }
+                                    }
+                                }
+
+                                if (ownedCourtIds.isEmpty() && ownedCourtNamesLower.isEmpty()) {
+                                    showNoCourtConfiguredState();
+                                    return;
+                                }
+
+                                loadBookingForMyCourtOnly();
+                            }
+
+                            @Override
+                            public void onCancelled(@NonNull DatabaseError error) {
+                                if (myCourtId == null && myCourtName == null) {
+                                    showNoCourtConfiguredState();
+                                } else {
+                                    loadBookingForMyCourtOnly();
+                                }
+                            }
+                        });
             }
 
             @Override
@@ -200,35 +310,10 @@ public class QuanLyDonActivity extends AppCompatActivity {
 
                     if (isBookingBelongsToMyCourt(bCourtName, bActualCourtId)) {
                         myCourtBookingSnapshots.add(item);
-
-                        String bId = item.child("bookingId").getValue(String.class);
-                        if (bId == null) bId = item.getKey();
-                        String email = item.child("userEmail").getValue(String.class);
-                        String st = item.child("status").getValue(String.class);
-                        if (st == null) st = "PENDING";
-                        double totalPrice = 0;
-                        Object pObj = item.child("totalPrice").getValue();
-                        if (pObj instanceof Number) totalPrice = ((Number) pObj).doubleValue();
-                        long ts = 0;
-                        Object tsObj = item.child("timestamp").getValue();
-                        if (tsObj instanceof Number) ts = ((Number) tsObj).longValue();
-
-                        Booking b = new Booking(
-                                bId,
-                                (bCourtName != null ? bCourtName : myCourtName) + (email != null ? " • " + email : ""),
-                                email,
-                                totalPrice,
-                                null,
-                                ts
-                        );
-                        b.setStatus(st);
-                        ownerBookingList.add(b);
                     }
                 }
 
-                // Mới nhất lên đầu danh sách
-                Collections.reverse(ownerBookingList);
-                refreshBookingListUI();
+                rebuildFilteredBookingList();
 
                 if (myCourtBookingSnapshots.isEmpty()) {
                     showEmptyBookingState();
@@ -281,9 +366,50 @@ public class QuanLyDonActivity extends AppCompatActivity {
         bookingsRef.addValueEventListener(bookingsListener);
     }
 
+    private void rebuildFilteredBookingList() {
+        ownerBookingList.clear();
+        for (DataSnapshot item : myCourtBookingSnapshots) {
+            String st = item.child("status").getValue(String.class);
+            if (st == null) st = "PENDING";
+            if (!matchesCurrentFilter(st)) continue;
+
+            String bId = item.child("bookingId").getValue(String.class);
+            if (bId == null) bId = item.getKey();
+            String bCourtName = item.child("courtId").getValue(String.class);
+            String email = item.child("userEmail").getValue(String.class);
+            String paySt = item.child("paymentStatus").getValue(String.class);
+            String payTag = "";
+            if ("PAID".equalsIgnoreCase(paySt)) payTag = " • Đã TT";
+            else if ("DEPOSITED".equalsIgnoreCase(paySt)) payTag = " • Đã cọc";
+
+            double totalPrice = 0;
+            Object pObj = item.child("totalPrice").getValue();
+            if (pObj instanceof Number) totalPrice = ((Number) pObj).doubleValue();
+            long ts = 0;
+            Object tsObj = item.child("timestamp").getValue();
+            if (tsObj instanceof Number) ts = ((Number) tsObj).longValue();
+
+            Booking b = new Booking(
+                    bId,
+                    (bCourtName != null ? bCourtName : myCourtName)
+                            + (email != null ? " • " + email : "")
+                            + payTag,
+                    email,
+                    totalPrice,
+                    null,
+                    ts
+            );
+            b.setStatus(st);
+            ownerBookingList.add(b);
+        }
+        Collections.reverse(ownerBookingList);
+        refreshBookingListUI();
+    }
+
     private void refreshBookingListUI() {
         if (tvOwnerBookingListTitle != null) {
-            tvOwnerBookingListTitle.setText("Danh sách đơn đặt của cụm sân (" + ownerBookingList.size() + " đơn - chạm để chọn):");
+            tvOwnerBookingListTitle.setText("Danh sách đơn đặt của cụm sân (" + ownerBookingList.size()
+                    + "/" + myCourtBookingSnapshots.size() + " đơn - chạm để chọn):");
         }
         if (ownerBookingsAdapter != null) {
             ownerBookingsAdapter.notifyDataSetChanged();
@@ -292,23 +418,22 @@ public class QuanLyDonActivity extends AppCompatActivity {
 
     // BỘ LỌC CHẶT CHẼ: Loại bỏ 100% đơn của các sân khác
     private boolean isBookingBelongsToMyCourt(String bookingCourtName, String bookingActualCourtId) {
-        if (myCourtName == null && myCourtId == null) {
+        if (ownedCourtIds.isEmpty() && ownedCourtNamesLower.isEmpty()) {
             return false;
         }
 
         // 1. So sánh theo mã sân
-        if (myCourtId != null && bookingActualCourtId != null &&
-                myCourtId.trim().equalsIgnoreCase(bookingActualCourtId.trim())) {
+        if (bookingActualCourtId != null && ownedCourtIds.contains(bookingActualCourtId.trim().toLowerCase())) {
             return true;
         }
 
         // 2. So sánh theo tên sân
-        if (myCourtName != null && bookingCourtName != null) {
-            String myName = myCourtName.trim().toLowerCase();
+        if (bookingCourtName != null) {
             String bookingName = bookingCourtName.trim().toLowerCase();
-
-            if (bookingName.contains(myName) || myName.contains(bookingName)) {
-                return true;
+            for (String myName : ownedCourtNamesLower) {
+                if (bookingName.contains(myName) || myName.contains(bookingName)) {
+                    return true;
+                }
             }
         }
 
@@ -324,7 +449,13 @@ public class QuanLyDonActivity extends AppCompatActivity {
         String date = item.child("date").getValue(String.class);
         String st = item.child("status").getValue(String.class);
         String rejectReason = item.child("rejectReason").getValue(String.class);
+        String paymentStatus = item.child("paymentStatus").getValue(String.class);
         if (st == null) st = "PENDING";
+        if (paymentStatus == null || paymentStatus.trim().isEmpty()) paymentStatus = "UNPAID";
+
+        double totalPrice = 0;
+        Object pObj = item.child("totalPrice").getValue();
+        if (pObj instanceof Number) totalPrice = ((Number) pObj).doubleValue();
 
         StringBuilder timeInfo = new StringBuilder("Mã đơn: #" + shortId(activeBookingId));
         timeInfo.append("\nKhách đặt: ").append(email != null ? email : "Chưa rõ");
@@ -342,12 +473,21 @@ public class QuanLyDonActivity extends AppCompatActivity {
                 }
             }
         }
+        timeInfo.append("\nTổng tiền: ")
+                .append(new DecimalFormat("###,###,###").format(totalPrice))
+                .append(" VNĐ");
         if ("REJECTED".equalsIgnoreCase(st) && rejectReason != null && !rejectReason.trim().isEmpty()) {
             timeInfo.append("\nLý do từ chối: ").append(rejectReason.trim());
         }
 
         if (tvCourtName != null) tvCourtName.setText(cName != null ? cName : myCourtName);
         if (tvBookingInfo != null) tvBookingInfo.setText(timeInfo.toString().trim());
+        updatePaymentBadge(paymentStatus);
+
+        boolean canUpdatePayment = !"CANCELLED".equalsIgnoreCase(st) && !"REJECTED".equalsIgnoreCase(st);
+        final String currentPaySt = paymentStatus;
+        setActionButton(btnUpdatePayment, canUpdatePayment, "CẬP NHẬT TRẠNG THÁI THANH TOÁN",
+                canUpdatePayment ? v -> showUpdatePaymentDialog(activeBookingId, currentPaySt) : null);
 
         if ("PENDING".equalsIgnoreCase(st)) {
             setStatusBadge("CHỜ CHỦ SÂN DUYỆT", "#B45309", "#FEF3C7");
@@ -472,6 +612,66 @@ public class QuanLyDonActivity extends AppCompatActivity {
                         Toast.LENGTH_LONG).show());
     }
 
+    private void updatePaymentBadge(String paymentStatus) {
+        if (tvPaymentStatusBadge == null) return;
+        if ("PAID".equalsIgnoreCase(paymentStatus)) {
+            tvPaymentStatusBadge.setText("Đã thanh toán đủ");
+            tvPaymentStatusBadge.setTextColor(Color.parseColor("#15803D"));
+            tvPaymentStatusBadge.setBackgroundColor(Color.parseColor("#DCFCE7"));
+        } else if ("DEPOSITED".equalsIgnoreCase(paymentStatus)) {
+            tvPaymentStatusBadge.setText("Đã đặt cọc");
+            tvPaymentStatusBadge.setTextColor(Color.parseColor("#0369A1"));
+            tvPaymentStatusBadge.setBackgroundColor(Color.parseColor("#E0F2FE"));
+        } else {
+            tvPaymentStatusBadge.setText("Chưa thanh toán");
+            tvPaymentStatusBadge.setTextColor(Color.parseColor("#B45309"));
+            tvPaymentStatusBadge.setBackgroundColor(Color.parseColor("#FEF3C7"));
+        }
+    }
+
+    private void showUpdatePaymentDialog(String bookingKey, String currentPayStatus) {
+        if (bookingKey == null) return;
+
+        final String[] labels = {
+                "Chưa thanh toán (UNPAID)",
+                "Đã đặt cọc (DEPOSITED)",
+                "Đã thanh toán đủ (PAID)"
+        };
+        final String[] values = {"UNPAID", "DEPOSITED", "PAID"};
+
+        int checkedIdx = 0;
+        if ("DEPOSITED".equalsIgnoreCase(currentPayStatus)) checkedIdx = 1;
+        else if ("PAID".equalsIgnoreCase(currentPayStatus)) checkedIdx = 2;
+
+        final int[] selected = {checkedIdx};
+
+        new AlertDialog.Builder(this)
+                .setTitle("Cập nhật trạng thái thanh toán")
+                .setSingleChoiceItems(labels, checkedIdx, (dialog, which) -> selected[0] = which)
+                .setPositiveButton("Lưu trạng thái", (dialog, which) -> {
+                    String newStatus = values[selected[0]];
+                    Map<String, Object> updates = new HashMap<>();
+                    updates.put("paymentStatus", newStatus);
+                    if ("PAID".equals(newStatus) || "DEPOSITED".equals(newStatus)) {
+                        updates.put("paidAt", System.currentTimeMillis());
+                    } else {
+                        updates.put("paidAt", null);
+                    }
+
+                    bookingsRef.child(bookingKey).updateChildren(updates)
+                            .addOnSuccessListener(aVoid -> Toast.makeText(
+                                    QuanLyDonActivity.this,
+                                    "Đã cập nhật thanh toán: " + labels[selected[0]],
+                                    Toast.LENGTH_SHORT).show())
+                            .addOnFailureListener(e -> Toast.makeText(
+                                    QuanLyDonActivity.this,
+                                    "Lỗi cập nhật thanh toán: " + e.getMessage(),
+                                    Toast.LENGTH_LONG).show());
+                })
+                .setNegativeButton("Hủy", null)
+                .show();
+    }
+
     private void setStatusBadge(String text, String textHex, String bgHex) {
         if (tvStatus != null) {
             tvStatus.setText(text);
@@ -496,9 +696,11 @@ public class QuanLyDonActivity extends AppCompatActivity {
             tvBookingInfo.setText("Tài khoản chủ sân chưa gắn sân nào. Vui lòng vào Quản lý sân & Bảng giá để chọn sân có sẵn.");
         }
         setStatusBadge("CHƯA THIẾT LẬP SÂN", "#B45309", "#FEF3C7");
+        updatePaymentBadge("UNPAID");
         setActionButton(btnDuyetDon, false, "XÁC NHẬN DUYỆT", null);
         setActionButton(btnTuChoi, false, "TỪ CHỐI ĐƠN", null);
         setActionButton(btnHoanThanh, false, "XÁC NHẬN HOÀN THÀNH CA CHƠI", null);
+        setActionButton(btnUpdatePayment, false, "CẬP NHẬT TRẠNG THÁI THANH TOÁN", null);
     }
 
     private void showEmptyBookingState() {
@@ -514,9 +716,11 @@ public class QuanLyDonActivity extends AppCompatActivity {
             tvBookingInfo.setText("Hiện tại cụm sân của bạn chưa có đơn đặt nào cần duyệt.");
         }
         setStatusBadge("KHÔNG CÓ ĐƠN CHỜ", "#64748B", "#F1F5F9");
+        updatePaymentBadge("UNPAID");
         setActionButton(btnDuyetDon, false, "XÁC NHẬN DUYỆT", null);
         setActionButton(btnTuChoi, false, "TỪ CHỐI ĐƠN", null);
         setActionButton(btnHoanThanh, false, "XÁC NHẬN HOÀN THÀNH CA CHƠI", null);
+        setActionButton(btnUpdatePayment, false, "CẬP NHẬT TRẠNG THÁI THANH TOÁN", null);
     }
 
     @Override

@@ -38,7 +38,8 @@ public class ManageCourtsActivity extends AppCompatActivity {
             "https://badminton-booking-9e3a2-default-rtdb.asia-southeast1.firebasedatabase.app/";
 
     private EditText etCourtName, etCourtAddress, etCourtCount, etCourtPrice;
-    private MaterialButton btnSaveCourtInfo;
+    private EditText etPeakPrice, etPeakStartHour, etPeakEndHour;
+    private MaterialButton btnSaveCourtInfo, btnProposeNewCourt;
     private LinearLayout layoutSelectExistingCourt;
     private TextView tvSelectExistingCourt, tvNoAvailableCourts;
 
@@ -78,7 +79,11 @@ public class ManageCourtsActivity extends AppCompatActivity {
         etCourtAddress = findViewById(R.id.etCourtAddress);
         etCourtCount = findViewById(R.id.etCourtCount);
         etCourtPrice = findViewById(R.id.etCourtPrice);
+        etPeakPrice = findViewById(R.id.etPeakPrice);
+        etPeakStartHour = findViewById(R.id.etPeakStartHour);
+        etPeakEndHour = findViewById(R.id.etPeakEndHour);
         btnSaveCourtInfo = findViewById(R.id.btnSaveCourtInfo);
+        btnProposeNewCourt = findViewById(R.id.btnProposeNewCourt);
         layoutSelectExistingCourt = findViewById(R.id.layoutSelectExistingCourt);
         tvSelectExistingCourt = findViewById(R.id.tvSelectExistingCourt);
         tvNoAvailableCourts = findViewById(R.id.tvNoAvailableCourts);
@@ -104,6 +109,9 @@ public class ManageCourtsActivity extends AppCompatActivity {
         loadCourtInfo();
 
         btnSaveCourtInfo.setOnClickListener(v -> saveCourtInfo());
+        if (btnProposeNewCourt != null) {
+            btnProposeNewCourt.setOnClickListener(v -> showProposeNewCourtDialog());
+        }
     }
 
     private void loadCourtInfo() {
@@ -295,12 +303,19 @@ public class ManageCourtsActivity extends AppCompatActivity {
                     String name = snapshot.child("courtName").getValue(String.class);
                     String address = snapshot.child("address").getValue(String.class);
                     Object countObj = snapshot.child("totalCourts").getValue();
-                    Object priceObj = snapshot.child("price").getValue();
+                    Object priceObj = snapshot.child("normalPrice").getValue();
+                    if (priceObj == null) priceObj = snapshot.child("price").getValue();
+                    Object peakPriceObj = snapshot.child("peakPrice").getValue();
+                    Object peakStartObj = snapshot.child("peakStartHour").getValue();
+                    Object peakEndObj = snapshot.child("peakEndHour").getValue();
 
                     if (name != null) etCourtName.setText(name);
                     if (address != null) etCourtAddress.setText(address);
                     if (countObj != null) etCourtCount.setText(String.valueOf(countObj));
                     if (priceObj != null) etCourtPrice.setText(String.valueOf(priceObj));
+                    if (peakPriceObj != null && etPeakPrice != null) etPeakPrice.setText(String.valueOf(peakPriceObj));
+                    if (peakStartObj != null && etPeakStartHour != null) etPeakStartHour.setText(String.valueOf(peakStartObj));
+                    if (peakEndObj != null && etPeakEndHour != null) etPeakEndHour.setText(String.valueOf(peakEndObj));
                 } else if (fallbackUserSnap != null && fallbackUserSnap.hasChild("courtName")) {
                     String name = fallbackUserSnap.child("courtName").getValue(String.class);
                     String address = fallbackUserSnap.child("courtAddress").getValue(String.class);
@@ -335,6 +350,9 @@ public class ManageCourtsActivity extends AppCompatActivity {
         String address = etCourtAddress.getText().toString().trim();
         String countStr = etCourtCount.getText().toString().trim();
         String priceStr = etCourtPrice.getText().toString().trim();
+        String peakPriceStr = etPeakPrice != null ? etPeakPrice.getText().toString().trim() : "";
+        String peakStartStr = etPeakStartHour != null ? etPeakStartHour.getText().toString().trim() : "";
+        String peakEndStr = etPeakEndHour != null ? etPeakEndHour.getText().toString().trim() : "";
 
         if (name.isEmpty()) {
             Toast.makeText(this, "Vui lòng nhập tên sân!", Toast.LENGTH_SHORT).show();
@@ -361,14 +379,43 @@ public class ManageCourtsActivity extends AppCompatActivity {
             try {
                 double price = Double.parseDouble(priceStr);
                 if (price < 0) {
-                    Toast.makeText(this, "Giá tiền phải là số không âm (>= 0)!", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Giá giờ thường phải >= 0!", Toast.LENGTH_SHORT).show();
                     return;
                 }
                 parsedPrice = price;
             } catch (NumberFormatException e) {
-                Toast.makeText(this, "Giá tiền phải là chữ số hợp lệ!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Giá giờ thường phải là chữ số hợp lệ!", Toast.LENGTH_SHORT).show();
                 return;
             }
+        }
+
+        Double parsedPeakPrice = null;
+        if (!peakPriceStr.isEmpty()) {
+            try {
+                double pp = Double.parseDouble(peakPriceStr);
+                if (pp < 0) {
+                    Toast.makeText(this, "Giá giờ cao điểm phải >= 0!", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                parsedPeakPrice = pp;
+            } catch (NumberFormatException e) {
+                Toast.makeText(this, "Giá giờ cao điểm phải là chữ số hợp lệ!", Toast.LENGTH_SHORT).show();
+                return;
+            }
+        }
+
+        int peakStartHour = 17;
+        int peakEndHour = 21;
+        try {
+            if (!peakStartStr.isEmpty()) peakStartHour = Integer.parseInt(peakStartStr);
+            if (!peakEndStr.isEmpty()) peakEndHour = Integer.parseInt(peakEndStr);
+            if (peakStartHour < 0 || peakStartHour > 23 || peakEndHour <= peakStartHour || peakEndHour > 24) {
+                Toast.makeText(this, "Khung giờ cao điểm không hợp lệ (VD: 17 đến 21)!", Toast.LENGTH_SHORT).show();
+                return;
+            }
+        } catch (NumberFormatException e) {
+            Toast.makeText(this, "Giờ cao điểm phải là số nguyên (0-24)!", Toast.LENGTH_SHORT).show();
+            return;
         }
 
         btnSaveCourtInfo.setEnabled(false);
@@ -385,7 +432,16 @@ public class ManageCourtsActivity extends AppCompatActivity {
         }
         if (parsedPrice != null) {
             courtMap.put("price", parsedPrice);
+            courtMap.put("normalPrice", parsedPrice);
         }
+        if (parsedPeakPrice != null) {
+            courtMap.put("peakPrice", parsedPeakPrice);
+        } else if (parsedPrice != null) {
+            courtMap.put("peakPrice", parsedPrice);
+        }
+        courtMap.put("peakStartHour", peakStartHour);
+        courtMap.put("peakEndHour", peakEndHour);
+
         if (currentUser != null) {
             courtMap.put("ownerId", currentUser.getUid());
             if (currentUser.getEmail() != null) {
@@ -443,6 +499,133 @@ public class ManageCourtsActivity extends AppCompatActivity {
                             "Lỗi lưu thông tin sân: " + e.getMessage(),
                             Toast.LENGTH_LONG).show();
                 });
+    }
+
+    private void showProposeNewCourtDialog() {
+        if (currentUser == null) {
+            Toast.makeText(this, "Vui lòng đăng nhập tài khoản Chủ sân!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        float density = getResources().getDisplayMetrics().density;
+        int padH = (int) (20 * density);
+        int padV = (int) (10 * density);
+        int fieldPad = (int) (12 * density);
+        int marginBottom = (int) (10 * density);
+
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(padH, padV, padH, padV);
+        sv.addView(container);
+
+        EditText etNewName = buildDialogInput("Tên cụm sân mới *", android.text.InputType.TYPE_CLASS_TEXT, fieldPad, marginBottom);
+        EditText etNewAddr = buildDialogInput("Địa chỉ cụm sân *", android.text.InputType.TYPE_CLASS_TEXT, fieldPad, marginBottom);
+        EditText etNewCount = buildDialogInput("Số lượng sân con (VD: 6) *", android.text.InputType.TYPE_CLASS_NUMBER, fieldPad, marginBottom);
+        EditText etNewNormal = buildDialogInput("Giá giờ thường (VD: 80000) *", android.text.InputType.TYPE_CLASS_NUMBER, fieldPad, marginBottom);
+        EditText etNewPeak = buildDialogInput("Giá giờ cao điểm 17h-21h (VD: 120000)", android.text.InputType.TYPE_CLASS_NUMBER, fieldPad, 0);
+
+        container.addView(etNewName);
+        container.addView(etNewAddr);
+        container.addView(etNewCount);
+        container.addView(etNewNormal);
+        container.addView(etNewPeak);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Đề xuất cụm sân mới")
+                .setMessage("Cụm sân mới sẽ ở trạng thái CHỜ DUYỆT (PENDING) cho đến khi Quản trị viên phê duyệt.")
+                .setView(sv)
+                .setPositiveButton("Gửi đề xuất", null)
+                .setNegativeButton("Hủy", null)
+                .create();
+
+        dialog.setOnShowListener(d -> {
+            android.widget.Button btnSend = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            btnSend.setOnClickListener(v -> {
+                String cName = etNewName.getText().toString().trim();
+                String cAddr = etNewAddr.getText().toString().trim();
+                String cCountStr = etNewCount.getText().toString().trim();
+                String cNormalStr = etNewNormal.getText().toString().trim();
+                String cPeakStr = etNewPeak.getText().toString().trim();
+
+                if (cName.isEmpty() || cAddr.isEmpty() || cCountStr.isEmpty() || cNormalStr.isEmpty()) {
+                    Toast.makeText(ManageCourtsActivity.this, "Vui lòng nhập đầy đủ các trường bắt buộc (*)!", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                int totalCourts;
+                double normalPrice;
+                double peakPrice;
+                try {
+                    totalCourts = Integer.parseInt(cCountStr);
+                    normalPrice = Double.parseDouble(cNormalStr);
+                    peakPrice = cPeakStr.isEmpty() ? normalPrice : Double.parseDouble(cPeakStr);
+                    if (totalCourts <= 0 || normalPrice < 0 || peakPrice < 0) {
+                        Toast.makeText(ManageCourtsActivity.this, "Số sân và giá không hợp lệ!", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                } catch (NumberFormatException e) {
+                    Toast.makeText(ManageCourtsActivity.this, "Số sân và giá tiền phải là số hợp lệ!", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                String newCourtId = courtsRootRef.push().getKey();
+                if (newCourtId == null) return;
+
+                btnSend.setEnabled(false);
+                btnSend.setText("Đang gửi...");
+
+                Map<String, Object> newCourt = new HashMap<>();
+                newCourt.put("courtId", newCourtId);
+                newCourt.put("courtName", cName);
+                newCourt.put("address", cAddr);
+                newCourt.put("totalCourts", totalCourts);
+                newCourt.put("price", normalPrice);
+                newCourt.put("normalPrice", normalPrice);
+                newCourt.put("peakPrice", peakPrice);
+                newCourt.put("peakStartHour", 17);
+                newCourt.put("peakEndHour", 21);
+                newCourt.put("rating", 5.0);
+                newCourt.put("reviewCount", 0);
+                newCourt.put("ownerId", currentUser.getUid());
+                newCourt.put("ownerEmail", currentUser.getEmail() != null ? currentUser.getEmail() : "");
+                newCourt.put("approvalStatus", "PENDING");
+                newCourt.put("createdAt", System.currentTimeMillis());
+
+                courtsRootRef.child(newCourtId).setValue(newCourt)
+                        .addOnSuccessListener(aVoid -> {
+                            Toast.makeText(ManageCourtsActivity.this,
+                                    "Đã gửi đề xuất cụm sân mới! Chờ Quản trị viên phê duyệt.",
+                                    Toast.LENGTH_LONG).show();
+                            dialog.dismiss();
+                        })
+                        .addOnFailureListener(e -> {
+                            btnSend.setEnabled(true);
+                            btnSend.setText("Gửi đề xuất");
+                            Toast.makeText(ManageCourtsActivity.this,
+                                    "Lỗi gửi đề xuất: " + e.getMessage(),
+                                    Toast.LENGTH_LONG).show();
+                        });
+            });
+        });
+
+        dialog.show();
+    }
+
+    private EditText buildDialogInput(String hint, int inputType, int pad, int marginBottom) {
+        EditText et = new EditText(this);
+        et.setHint(hint);
+        et.setInputType(inputType);
+        et.setTextColor(android.graphics.Color.parseColor("#0F172A"));
+        et.setHintTextColor(android.graphics.Color.parseColor("#64748B"));
+        et.setTextSize(14);
+        et.setBackgroundResource(R.drawable.bg_input_field);
+        et.setPadding(pad, pad, pad, pad);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.bottomMargin = marginBottom;
+        et.setLayoutParams(params);
+        return et;
     }
 
     private void showCourtPickerSection() {

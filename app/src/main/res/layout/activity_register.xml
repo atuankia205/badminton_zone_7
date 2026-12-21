@@ -1,74 +1,159 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_screen"
-    android:orientation="vertical"
-    android:padding="24dp"
-    android:gravity="center">
+    android:fillViewport="true">
 
-    <TextView
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Tạo Tài Khoản"
-        android:textColor="@color/text_primary"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="32dp"/>
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="24dp">
 
-    <EditText
-        android:id="@+id/etFullName"
-        style="@style/Widget.Badminton.EditText"
-        android:layout_width="match_parent"
-        android:layout_height="54dp"
-        android:hint="Họ và tên"
-        android:inputType="textPersonName"
-        android:layout_marginBottom="16dp"/>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp"
+            android:text="Tạo Tài Khoản"
+            android:textColor="@color/text_primary"
+            android:textSize="24sp"
+            android:textStyle="bold" />
 
-    <EditText
-        android:id="@+id/etPhone"
-        style="@style/Widget.Badminton.EditText"
-        android:layout_width="match_parent"
-        android:layout_height="54dp"
-        android:hint="Số điện thoại"
-        android:inputType="phone"
-        android:layout_marginBottom="16dp"/>
+        <!-- Lựa chọn vai trò đăng ký -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:text="Loại tài khoản:"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
-    <EditText
-        android:id="@+id/etRegEmail"
-        style="@style/Widget.Badminton.EditText"
-        android:layout_width="match_parent"
-        android:layout_height="54dp"
-        android:hint="Email"
-        android:inputType="textEmailAddress"
-        android:layout_marginBottom="16dp"/>
+        <RadioGroup
+            android:id="@+id/rgRegisterRole"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:orientation="horizontal">
 
-    <EditText
-        android:id="@+id/etRegPassword"
-        style="@style/Widget.Badminton.EditText"
-        android:layout_width="match_parent"
-        android:layout_height="54dp"
-        android:hint="Mật khẩu (ít nhất 6 ký tự)"
-        android:inputType="textPassword"
-        android:layout_marginBottom="24dp"/>
+            <RadioButton
+                android:id="@+id/rbRolePlayer"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:buttonTint="@color/brand_primary"
+                android:checked="true"
+                android:text="Người chơi"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp" />
 
-    <Button
-        android:id="@+id/btnRegister"
-        style="@style/Widget.Badminton.Button.Primary"
-        android:layout_width="match_parent"
-        android:layout_height="54dp"
-        android:text="ĐĂNG KÝ"
-        android:backgroundTint="@color/brand_primary"
-        android:textColor="@color/text_on_primary"/>
+            <RadioButton
+                android:id="@+id/rbRoleOwner"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:buttonTint="@color/brand_primary"
+                android:text="Chủ sân (Owner)"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp" />
+        </RadioGroup>
 
-    <TextView
-        android:id="@+id/tvGoToLogin"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Đã có tài khoản? Quay lại đăng nhập"
-        android:layout_marginTop="20dp"
-        android:textSize="14sp"
-        android:textStyle="bold"
-        android:textColor="@color/brand_primary"
-        android:clickable="true"/>
-</LinearLayout>
+        <EditText
+            android:id="@+id/etFullName"
+            style="@style/Widget.Badminton.EditText"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginBottom="14dp"
+            android:hint="Họ và tên"
+            android:inputType="textPersonName" />
+
+        <EditText
+            android:id="@+id/etPhone"
+            style="@style/Widget.Badminton.EditText"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginBottom="14dp"
+            android:hint="Số điện thoại"
+            android:inputType="phone" />
+
+        <EditText
+            android:id="@+id/etRegEmail"
+            style="@style/Widget.Badminton.EditText"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginBottom="14dp"
+            android:hint="Email"
+            android:inputType="textEmailAddress" />
+
+        <EditText
+            android:id="@+id/etRegPassword"
+            style="@style/Widget.Badminton.EditText"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginBottom="14dp"
+            android:hint="Mật khẩu (ít nhất 6 ký tự)"
+            android:inputType="textPassword" />
+
+        <!-- Thông tin bổ sung khi đăng ký tài khoản Chủ sân -->
+        <LinearLayout
+            android:id="@+id/layoutOwnerRegExtra"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:background="@color/status_warning_bg"
+                android:padding="10dp"
+                android:text="Tài khoản Chủ sân sẽ ở trạng thái Chờ duyệt cho đến khi Quản trị viên phê duyệt."
+                android:textColor="@color/status_warning_text"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/etOwnerCourtName"
+                style="@style/Widget.Badminton.EditText"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginBottom="12dp"
+                android:hint="Tên cụm sân dự kiến quản lý"
+                android:inputType="text" />
+
+            <EditText
+                android:id="@+id/etOwnerCourtAddress"
+                style="@style/Widget.Badminton.EditText"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:hint="Địa chỉ cụm sân dự kiến (tùy chọn)"
+                android:inputType="text" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnRegister"
+            style="@style/Widget.Badminton.Button.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="8dp"
+            android:backgroundTint="@color/brand_primary"
+            android:text="ĐĂNG KÝ"
+            android:textColor="@color/text_on_primary" />
+
+        <TextView
+            android:id="@+id/tvGoToLogin"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:text="Đã có tài khoản? Quay lại đăng nhập"
+            android:textColor="@color/brand_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</ScrollView>

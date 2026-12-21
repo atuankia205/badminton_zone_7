@@ -6,6 +6,7 @@ import android.view.View;
 import android.widget.ImageView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -14,18 +15,30 @@ import androidx.core.view.WindowInsetsCompat;
 import com.example.badmintonbooking.R;
 import com.example.badmintonbooking.model.MatchPost;
 import com.example.badmintonbooking.post.AppDatabase;
+import com.example.badmintonbooking.viewmodel.BookingViewModel;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 public class CreatePostActivity extends AppCompatActivity {
 
     private TextInputEditText edtCourtName, edtDate, edtTimeSlot, edtLevel, edtPrice;
     private MaterialButton btnSubmit;
+    private String currentUserName = "Tôi (Chủ kèo)";
+    private DatabaseReference rootRef;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,6 +70,9 @@ public class CreatePostActivity extends AppCompatActivity {
         edtPrice = findViewById(R.id.edt_price);
         btnSubmit = findViewById(R.id.btn_submit_post);
 
+        rootRef = FirebaseDatabase.getInstance(BookingViewModel.DATABASE_URL).getReference();
+        loadCurrentUserDisplayName();
+
         // Gợi ý sẵn ngày hôm nay và hỗ trợ chọn nhanh bằng DatePicker
         if (edtDate != null) {
             String today = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(new Date());
@@ -65,6 +81,27 @@ public class CreatePostActivity extends AppCompatActivity {
         }
 
         btnSubmit.setOnClickListener(v -> createPost());
+    }
+
+    private void loadCurrentUserDisplayName() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) return;
+        if (user.getEmail() != null && user.getEmail().contains("@")) {
+            currentUserName = user.getEmail().split("@")[0];
+        }
+        rootRef.child("users").child(user.getUid()).child("fullName")
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        String fullName = snapshot.getValue(String.class);
+                        if (fullName != null && !fullName.trim().isEmpty()) {
+                            currentUserName = fullName.trim();
+                        }
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {}
+                });
     }
 
     private void showDatePicker() {
@@ -93,9 +130,14 @@ public class CreatePostActivity extends AppCompatActivity {
             return;
         }
 
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        String postId = "POST_" + System.currentTimeMillis();
+        String authorId = user != null ? user.getUid() : "";
+        String authorEmail = user != null && user.getEmail() != null ? user.getEmail() : "";
+
         MatchPost newPost = new MatchPost(
-                "POST_" + System.currentTimeMillis(),
-                "Tôi (Chủ kèo)",
+                postId,
+                currentUserName,
                 court,
                 date,
                 time,
@@ -105,8 +147,35 @@ public class CreatePostActivity extends AppCompatActivity {
                 1,
                 true
         );
+        newPost.setAuthorId(authorId);
+        newPost.setAuthorEmail(authorEmail);
 
+        // 1. Lưu ngay vào Room Database để hoạt động offline mượt mà
         AppDatabase.getDatabase(this).matchPostDao().insertPost(newPost);
+
+        // 2. Đồng bộ lên Firebase matchPosts/{postId} để người chơi khác & Admin thấy và kiểm duyệt
+        Map<String, Object> participants = new HashMap<>();
+        if (!authorId.isEmpty()) {
+            participants.put(authorId, currentUserName);
+        }
+
+        Map<String, Object> postMap = new HashMap<>();
+        postMap.put("postId", postId);
+        postMap.put("authorId", authorId);
+        postMap.put("authorName", currentUserName);
+        postMap.put("authorEmail", authorEmail);
+        postMap.put("courtName", court);
+        postMap.put("date", date);
+        postMap.put("timeSlot", time);
+        postMap.put("levelRequired", level);
+        postMap.put("pricePerPerson", price);
+        postMap.put("maxPlayers", 4);
+        postMap.put("currentPlayers", 1);
+        postMap.put("approvalStatus", "PENDING");
+        postMap.put("createdAt", System.currentTimeMillis());
+        postMap.put("participants", participants);
+
+        rootRef.child("matchPosts").child(postId).setValue(postMap);
 
         Toast.makeText(this, "Đăng bài ghép kèo thành công!", Toast.LENGTH_SHORT).show();
         finish();

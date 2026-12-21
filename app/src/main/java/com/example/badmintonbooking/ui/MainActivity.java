@@ -312,6 +312,11 @@ public class MainActivity extends AppCompatActivity {
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 allCourtsList.clear();
                 for (DataSnapshot dataSnapshot : snapshot.getChildren()) {
+                    // Ẩn cụm sân đang chờ Admin duyệt hoặc bị từ chối (sân cũ không có trường này mặc định hiển thị)
+                    String approvalStatus = dataSnapshot.child("approvalStatus").getValue(String.class);
+                    if ("PENDING".equalsIgnoreCase(approvalStatus) || "REJECTED".equalsIgnoreCase(approvalStatus)) {
+                        continue;
+                    }
                     Court court = dataSnapshot.getValue(Court.class);
                     if (court != null) {
                         if (court.getCourtId() == null || court.getCourtId().isEmpty()) {

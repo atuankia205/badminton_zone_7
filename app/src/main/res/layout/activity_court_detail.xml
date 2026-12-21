@@ -27,13 +27,24 @@
 
         <TextView
             android:id="@+id/tvDetailCourtName"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
+            android:layout_weight="1"
             android:text="Đang tải..."
             android:textColor="#FFFFFF"
             android:textSize="20sp"
             android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/ivReportCourt"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Báo cáo vi phạm"
+            android:padding="4dp"
+            android:src="@android:drawable/ic_dialog_alert"
+            app:tint="@color/text_on_primary" />
     </LinearLayout>
 
     <!-- NỘI DUNG CUỘN CHÍNH -->

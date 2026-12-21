@@ -23,7 +23,7 @@ import java.util.Map;
 
 public class DetailActivity extends AppCompatActivity {
 
-    private TextView tvDetailBookingId, tvDetailCourtName, tvDetailTimeSlots, tvDetailTotalAmount;
+    private TextView tvDetailBookingId, tvDetailCourtName, tvDetailTimeSlots, tvDetailTotalAmount, tvDetailPaymentStatus;
     private TextView tvStatusChoXacNhan, tvStatusDaXacNhan, tvStatusHoanThanh;
     private MaterialButton btnHuyDon, btnDanhGia;
 
@@ -56,6 +56,7 @@ public class DetailActivity extends AppCompatActivity {
         tvDetailCourtName = findViewById(R.id.tvDetailCourtName);
         tvDetailTimeSlots = findViewById(R.id.tvDetailTimeSlots);
         tvDetailTotalAmount = findViewById(R.id.tvDetailTotalAmount);
+        tvDetailPaymentStatus = findViewById(R.id.tvDetailPaymentStatus);
 
         tvStatusChoXacNhan = findViewById(R.id.tvStatusChoXacNhan);
         tvStatusDaXacNhan = findViewById(R.id.tvStatusDaXacNhan);
@@ -93,6 +94,9 @@ public class DetailActivity extends AppCompatActivity {
                     Object tObj = snapshot.child("totalPrice").getValue();
                     if (tObj instanceof Number) total = ((Number) tObj).doubleValue();
                     tvDetailTotalAmount.setText("Tổng thanh toán: " + new DecimalFormat("###,###,###").format(total) + " VNĐ");
+
+                    String paymentStatus = snapshot.child("paymentStatus").getValue(String.class);
+                    updatePaymentStatusUI(paymentStatus);
 
                     // Đọc danh sách ca giờ đặt
                     DataSnapshot slotsSnap = snapshot.child("bookedSlots");
@@ -153,6 +157,23 @@ public class DetailActivity extends AppCompatActivity {
             public void onCancelled(@NonNull DatabaseError error) {}
         };
         bookingRef.addValueEventListener(bookingListener);
+    }
+
+    private void updatePaymentStatusUI(String paymentStatus) {
+        if (tvDetailPaymentStatus == null) return;
+        if ("PAID".equalsIgnoreCase(paymentStatus)) {
+            tvDetailPaymentStatus.setText("Thanh toán: Đã thanh toán đủ");
+            tvDetailPaymentStatus.setTextColor(Color.parseColor("#15803D"));
+            tvDetailPaymentStatus.setBackgroundColor(Color.parseColor("#DCFCE7"));
+        } else if ("DEPOSITED".equalsIgnoreCase(paymentStatus)) {
+            tvDetailPaymentStatus.setText("Thanh toán: Đã đặt cọc");
+            tvDetailPaymentStatus.setTextColor(Color.parseColor("#0369A1"));
+            tvDetailPaymentStatus.setBackgroundColor(Color.parseColor("#E0F2FE"));
+        } else {
+            tvDetailPaymentStatus.setText("Thanh toán: Chưa thanh toán");
+            tvDetailPaymentStatus.setTextColor(Color.parseColor("#B45309"));
+            tvDetailPaymentStatus.setBackgroundColor(Color.parseColor("#FEF3C7"));
+        }
     }
 
     private void updateStatusUI(String status) {

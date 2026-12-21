@@ -102,7 +102,7 @@ public class TimeSlotAdapter extends RecyclerView.Adapter<TimeSlotAdapter.TimeSl
                 holder.cardView.setCardBackgroundColor(Color.parseColor("#15803D"));
                 holder.cardView.setStrokeWidth(0);
                 holder.tvTime.setTextColor(Color.parseColor("#FFFFFF"));
-                holder.tvStatus.setText("Đang chọn");
+                holder.tvStatus.setText("Chọn • " + formatShortPrice(slot.getPrice()));
                 holder.tvStatus.setTextColor(Color.parseColor("#FFFFFF"));
                 holder.itemView.setEnabled(true);
                 break;
@@ -113,7 +113,7 @@ public class TimeSlotAdapter extends RecyclerView.Adapter<TimeSlotAdapter.TimeSl
                 holder.cardView.setStrokeColor(Color.parseColor("#15803D"));
                 holder.cardView.setStrokeWidth(2);
                 holder.tvTime.setTextColor(Color.parseColor("#0F172A"));
-                holder.tvStatus.setText("Còn trống");
+                holder.tvStatus.setText("Trống • " + formatShortPrice(slot.getPrice()));
                 holder.tvStatus.setTextColor(Color.parseColor("#15803D"));
                 holder.itemView.setEnabled(true);
                 break;
@@ -133,6 +133,13 @@ public class TimeSlotAdapter extends RecyclerView.Adapter<TimeSlotAdapter.TimeSl
                 listener.onSlotClicked();
             }
         });
+    }
+
+    private String formatShortPrice(double price) {
+        if (price >= 1000) {
+            return Math.round(price / 1000.0) + "k";
+        }
+        return Math.round(price) + "đ";
     }
 
     // Hàm so sánh với ngày và giờ thực tế của thiết bị

@@ -18,9 +18,19 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 
 import com.example.badmintonbooking.R;
+import com.example.badmintonbooking.viewmodel.BookingViewModel;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.text.DecimalFormat;
 
 public class MapActivity extends AppCompatActivity {
 
@@ -29,6 +39,7 @@ public class MapActivity extends AppCompatActivity {
     private double currentLat = 21.0538;  // Tọa độ mặc định: Khu vực ĐH Công Nghiệp Hà Nội
     private double currentLng = 105.7354;
     private boolean isMapLoaded = false;
+    private String approvedCourtsJson = null;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -58,6 +69,7 @@ public class MapActivity extends AppCompatActivity {
 
             mapWebView.addJavascriptInterface(new WebAppInterface(), "Android");
             loadMapHtml();
+            loadApprovedCourtsFromFirebase();
         }
 
         // Nút My Location: bấm để định vị lại GPS máy thực tế
@@ -115,8 +127,78 @@ public class MapActivity extends AppCompatActivity {
 
     private void updateMapWithCourts(double lat, double lng) {
         if (mapWebView != null && isMapLoaded) {
+            if (approvedCourtsJson != null) {
+                mapWebView.evaluateJavascript("window.setApprovedCourts && window.setApprovedCourts(" + approvedCourtsJson + ");", null);
+            }
             mapWebView.loadUrl("javascript:renderCourtsAroundUser(" + lat + ", " + lng + ");");
         }
+    }
+
+    /**
+     * Đồng bộ danh sách sân đã duyệt (approvalStatus == APPROVED hoặc sân cũ chưa có trường này)
+     * từ Firebase sang bản đồ, ẩn hoàn toàn các sân PENDING / REJECTED.
+     */
+    private void loadApprovedCourtsFromFirebase() {
+        FirebaseDatabase.getInstance(BookingViewModel.DATABASE_URL)
+                .getReference("courts")
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        if (!snapshot.exists()) return;
+                        try {
+                            JSONArray arr = new JSONArray();
+                            DecimalFormat df = new DecimalFormat("###,###,###");
+                            int idx = 0;
+                            for (DataSnapshot item : snapshot.getChildren()) {
+                                String approvalStatus = item.child("approvalStatus").getValue(String.class);
+                                if ("PENDING".equalsIgnoreCase(approvalStatus) || "REJECTED".equalsIgnoreCase(approvalStatus)) {
+                                    continue;
+                                }
+
+                                String cId = item.getKey();
+                                String cName = item.child("courtName").getValue(String.class);
+                                if (cId == null || cName == null || cName.trim().isEmpty()) continue;
+
+                                double priceVal = 80000;
+                                Object nObj = item.child("normalPrice").getValue();
+                                Object pObj = item.child("price").getValue();
+                                if (nObj instanceof Number && ((Number) nObj).doubleValue() > 0) {
+                                    priceVal = ((Number) nObj).doubleValue();
+                                } else if (pObj instanceof Number && ((Number) pObj).doubleValue() > 0) {
+                                    priceVal = ((Number) pObj).doubleValue();
+                                }
+
+                                double lat = 21.0538 + ((idx % 5) - 2) * 0.004;
+                                double lng = 105.7354 + ((idx / 5) - 1) * 0.005;
+                                Object latObj = item.child("latitude").getValue();
+                                Object lngObj = item.child("longitude").getValue();
+                                if (latObj instanceof Number && ((Number) latObj).doubleValue() != 0) {
+                                    lat = ((Number) latObj).doubleValue();
+                                }
+                                if (lngObj instanceof Number && ((Number) lngObj).doubleValue() != 0) {
+                                    lng = ((Number) lngObj).doubleValue();
+                                }
+
+                                JSONObject obj = new JSONObject();
+                                obj.put("id", cId);
+                                obj.put("name", cName.trim());
+                                obj.put("lat", lat);
+                                obj.put("lng", lng);
+                                obj.put("price", df.format(priceVal) + "đ / giờ");
+                                obj.put("pVal", priceVal);
+                                arr.put(obj);
+                                idx++;
+                            }
+                            if (arr.length() > 0) {
+                                approvedCourtsJson = arr.toString();
+                                updateMapWithCourts(currentLat, currentLng);
+                            }
+                        } catch (Exception ignored) {}
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {}
+                });
     }
 
     private void loadMapHtml() {
@@ -207,6 +289,12 @@ public class MapActivity extends AppCompatActivity {
                 "      '</div>';" +
                 "      L.marker([c.lat, c.lng]).addTo(markersLayer).bindPopup(popup);" +
                 "    });" +
+                "  }" +
+                "" +
+                "  function setApprovedCourts(list) {" +
+                "    if (Array.isArray(list) && list.length > 0) {" +
+                "      courts = list;" +
+                "    }" +
                 "  }" +
                 "" +
                 "  function renderRealCourts() {" +

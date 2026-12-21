@@ -14,6 +14,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.badmintonbooking.R;
 import com.example.badmintonbooking.service.MyFirebaseMessagingService;
+import com.example.badmintonbooking.ui.admin.AdminDashboardActivity;
 import com.example.badmintonbooking.ui.owner.OwnerDashboardActivity;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -124,12 +125,52 @@ public class LoginActivity extends AppCompatActivity {
         mDatabase.child("users").child(uid).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
+                String status = snapshot.exists() ? snapshot.child("status").getValue(String.class) : null;
+                if ("LOCKED".equalsIgnoreCase(status)) {
+                    String lockReason = snapshot.child("lockReason").getValue(String.class);
+                    mAuth.signOut();
+                    getSharedPreferences(PREF_NAME, MODE_PRIVATE).edit().clear().apply();
+                    String msg = (lockReason != null && !lockReason.trim().isEmpty())
+                            ? "Tài khoản đang bị tạm khóa! Lý do: " + lockReason.trim()
+                            : "Tài khoản đang bị tạm khóa, vui lòng liên hệ Quản trị viên!";
+                    Toast.makeText(LoginActivity.this, msg, Toast.LENGTH_LONG).show();
+                    if (etEmail == null) {
+                        recreate();
+                    }
+                    return;
+                }
+
                 String role = snapshot.exists() ? snapshot.child("role").getValue(String.class) : null;
+                String approvalStatus = snapshot.exists() ? snapshot.child("approvalStatus").getValue(String.class) : null;
+
+                // Tài khoản Chủ sân mới đăng ký đang PENDING / REJECTED -> chặn đăng nhập cho đến khi Admin duyệt
+                // (Tài khoản Owner cũ / tài khoản test chusan1@gmail.com chưa có approvalStatus hoặc APPROVED vẫn vào bình thường)
+                if ("OWNER".equalsIgnoreCase(role) && "PENDING".equalsIgnoreCase(approvalStatus)) {
+                    mAuth.signOut();
+                    getSharedPreferences(PREF_NAME, MODE_PRIVATE).edit().clear().apply();
+                    Toast.makeText(LoginActivity.this,
+                            "Tài khoản Chủ sân đang chờ Quản trị viên phê duyệt!",
+                            Toast.LENGTH_LONG).show();
+                    if (etEmail == null) recreate();
+                    return;
+                }
+                if ("OWNER".equalsIgnoreCase(role) && "REJECTED".equalsIgnoreCase(approvalStatus)) {
+                    mAuth.signOut();
+                    getSharedPreferences(PREF_NAME, MODE_PRIVATE).edit().clear().apply();
+                    Toast.makeText(LoginActivity.this,
+                            "Yêu cầu đăng ký tài khoản Chủ sân đã bị từ chối!",
+                            Toast.LENGTH_LONG).show();
+                    if (etEmail == null) recreate();
+                    return;
+                }
+
                 Intent intent;
-                if ("OWNER".equalsIgnoreCase(role)) {
+                if ("ADMIN".equalsIgnoreCase(role)) {
+                    intent = new Intent(LoginActivity.this, AdminDashboardActivity.class);
+                } else if ("OWNER".equalsIgnoreCase(role)) {
                     intent = new Intent(LoginActivity.this, OwnerDashboardActivity.class);
                 } else {
-                    // PLAYER, ADMIN hoặc chưa có role -> mặc định vào MainActivity
+                    // PLAYER hoặc chưa có role -> mặc định vào MainActivity
                     intent = new Intent(LoginActivity.this, MainActivity.class);
                 }
                 intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);

@@ -171,11 +171,11 @@
                         android:inputType="number"
                         android:layout_marginBottom="16dp"/>
 
-                    <!-- 4. Số tiền sân / Bảng giá -->
+                    <!-- 4. Bảng giá giờ thường & giờ cao điểm -->
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Số tiền sân (VNĐ / giờ):"
+                        android:text="Giá giờ thường (VNĐ / giờ):"
                         android:textColor="@color/text_primary"
                         android:textStyle="bold"
                         android:layout_marginBottom="6dp"/>
@@ -187,7 +187,62 @@
                         android:layout_height="52dp"
                         android:hint="VD: 80000"
                         android:inputType="number"
-                        android:layout_marginBottom="8dp"/>
+                        android:layout_marginBottom="16dp"/>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Giá giờ cao điểm (VNĐ / giờ):"
+                        android:textColor="@color/text_primary"
+                        android:textStyle="bold"
+                        android:layout_marginBottom="6dp"/>
+
+                    <EditText
+                        android:id="@+id/etPeakPrice"
+                        style="@style/Widget.Badminton.EditText"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:hint="VD: 120000 (để trống nếu dùng chung giá thường)"
+                        android:inputType="number"
+                        android:layout_marginBottom="16dp"/>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Khung giờ áp dụng cao điểm (từ giờ - đến giờ):"
+                        android:textColor="@color/text_primary"
+                        android:textStyle="bold"
+                        android:layout_marginBottom="6dp"/>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+                        <EditText
+                            android:id="@+id/etPeakStartHour"
+                            style="@style/Widget.Badminton.EditText"
+                            android:layout_width="0dp"
+                            android:layout_height="50dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:hint="Bắt đầu (VD: 17)"
+                            android:inputType="number"
+                            android:text="17" />
+
+                        <EditText
+                            android:id="@+id/etPeakEndHour"
+                            style="@style/Widget.Badminton.EditText"
+                            android:layout_width="0dp"
+                            android:layout_height="50dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:hint="Kết thúc (VD: 21)"
+                            android:inputType="number"
+                            android:text="21" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -198,6 +253,23 @@
                 android:layout_width="match_parent"
                 android:layout_height="54dp"
                 android:text="LƯU THAY ĐỔI" />
+
+            <!-- Nút Đề xuất cụm sân mới (Chờ Admin duyệt) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnProposeNewCourt"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="12dp"
+                android:text="+ Đề xuất cụm sân mới (Chờ Admin duyệt)"
+                android:textAllCaps="false"
+                android:textColor="@color/brand_primary"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/bg_surface"
+                app:cornerRadius="12dp"
+                app:strokeColor="@color/brand_primary"
+                app:strokeWidth="1.5dp" />
 
         </LinearLayout>
     </ScrollView>

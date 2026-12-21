@@ -50,9 +50,12 @@ public class CourtDetailActivity extends AppCompatActivity {
     private String selectedDate;
     private String selectedSubCourt = "Sân 1";
 
-    // Đồng bộ động từ node courts/{courtId} trên Firebase
+    // Đồng bộ động từ node courts/{courtId} trên Firebase (bao gồm bảng giá theo khung giờ)
     private int totalSubCourts = 6;
-    private double courtBasePrice = 80000.0;
+    private double courtNormalPrice = 80000.0;
+    private double courtPeakPrice = 80000.0;
+    private int peakStartHour = 17;
+    private int peakEndHour = 21;
     private boolean hasLoadedCourtPrice = false;
     private final List<String> subCourtNames = new ArrayList<>();
 
@@ -101,7 +104,8 @@ public class CourtDetailActivity extends AppCompatActivity {
         courtId = getIntent().getStringExtra("COURT_ID");
         double passedPrice = getIntent().getDoubleExtra("COURT_PRICE", 0.0);
         if (passedPrice > 0) {
-            courtBasePrice = passedPrice;
+            courtNormalPrice = passedPrice;
+            courtPeakPrice = passedPrice;
         }
         if (courtId == null || courtId.isEmpty()) courtId = "court_02";
         if (courtName == null || courtName.isEmpty()) courtName = "Sân Cầu Lông ĐH Công Nghiệp";
@@ -116,9 +120,18 @@ public class CourtDetailActivity extends AppCompatActivity {
         layoutDates = findViewById(R.id.layoutDates);
         btnBookCourt = findViewById(R.id.btnBookCourt);
         ImageView ivBack = findViewById(R.id.ivBack);
+        ImageView ivReportCourt = findViewById(R.id.ivReportCourt);
 
         if (tvDetailCourtName != null) tvDetailCourtName.setText(courtName);
         if (ivBack != null) ivBack.setOnClickListener(v -> finish());
+        if (ivReportCourt != null) {
+            ivReportCourt.setOnClickListener(v -> ViolationReportDialogHelper.show(
+                    CourtDetailActivity.this,
+                    ViolationReportDialogHelper.TARGET_TYPE_COURT,
+                    courtId,
+                    courtName
+            ));
+        }
 
         bookingViewModel = new ViewModelProvider(this).get(BookingViewModel.class);
         mDatabase = FirebaseDatabase.getInstance(BookingViewModel.DATABASE_URL).getReference();
@@ -177,18 +190,27 @@ public class CourtDetailActivity extends AppCompatActivity {
                     }
                 }
 
-                Object priceObj = snapshot.child("price").getValue();
-                if (priceObj instanceof Number) {
-                    double dbPrice = ((Number) priceObj).doubleValue();
-                    if (dbPrice > 0) {
-                        courtBasePrice = dbPrice;
-                        hasLoadedCourtPrice = true;
-                        for (TimeSlot slot : timeSlotList) {
-                            slot.setPrice(courtBasePrice);
-                        }
-                        timeSlotAdapter.notifyDataSetChanged();
-                        calculateTotalPrice();
+                Object normalObj = snapshot.child("normalPrice").getValue();
+                if (normalObj == null) normalObj = snapshot.child("price").getValue();
+                Object peakObj = snapshot.child("peakPrice").getValue();
+                Object peakStartObj = snapshot.child("peakStartHour").getValue();
+                Object peakEndObj = snapshot.child("peakEndHour").getValue();
+
+                if (peakStartObj instanceof Number) peakStartHour = ((Number) peakStartObj).intValue();
+                if (peakEndObj instanceof Number) peakEndHour = ((Number) peakEndObj).intValue();
+
+                if (normalObj instanceof Number && ((Number) normalObj).doubleValue() > 0) {
+                    courtNormalPrice = ((Number) normalObj).doubleValue();
+                    courtPeakPrice = (peakObj instanceof Number && ((Number) peakObj).doubleValue() > 0)
+                            ? ((Number) peakObj).doubleValue()
+                            : courtNormalPrice;
+                    hasLoadedCourtPrice = true;
+
+                    for (TimeSlot slot : timeSlotList) {
+                        slot.setPrice(getSlotPriceForTime(slot.getStartTime()));
                     }
+                    timeSlotAdapter.notifyDataSetChanged();
+                    calculateTotalPrice();
                 }
 
                 updateCourtCaption();
@@ -207,10 +229,27 @@ public class CourtDetailActivity extends AppCompatActivity {
         return false;
     }
 
+    private double getSlotPriceForTime(String startTime) {
+        if (startTime != null && startTime.contains(":")) {
+            try {
+                int hour = Integer.parseInt(startTime.substring(0, startTime.indexOf(":")).trim());
+                if (courtPeakPrice > 0 && hour >= peakStartHour && hour < peakEndHour) {
+                    return courtPeakPrice;
+                }
+            } catch (Exception ignored) {}
+        }
+        return courtNormalPrice;
+    }
+
     private void updateCourtCaption() {
         if (tvCourtLayoutCaption != null) {
-            String formattedPrice = new DecimalFormat("###,###,###").format(courtBasePrice);
-            tvCourtLayoutCaption.setText("🔍 Sơ đồ bố trí " + totalSubCourts + " sân thi đấu • Giá: " + formattedPrice + "đ/giờ");
+            DecimalFormat fmt = new DecimalFormat("###,###,###");
+            if (courtPeakPrice > courtNormalPrice) {
+                tvCourtLayoutCaption.setText("🔍 " + totalSubCourts + " sân • Thường: " + fmt.format(courtNormalPrice)
+                        + "đ | Cao điểm (" + peakStartHour + "h-" + peakEndHour + "h): " + fmt.format(courtPeakPrice) + "đ");
+            } else {
+                tvCourtLayoutCaption.setText("🔍 Sơ đồ bố trí " + totalSubCourts + " sân thi đấu • Giá: " + fmt.format(courtNormalPrice) + "đ/giờ");
+            }
         }
     }
 
@@ -347,7 +386,8 @@ public class CourtDetailActivity extends AppCompatActivity {
                         String endTime = item.child("endTime").getValue(String.class);
                         String status = item.child("status").getValue(String.class);
 
-                        double price = courtBasePrice;
+                        String stVal = startTime != null ? startTime : "06:00";
+                        double price = getSlotPriceForTime(stVal);
                         if (!hasLoadedCourtPrice) {
                             try {
                                 Object pObj = item.child("price").getValue();
@@ -358,7 +398,7 @@ public class CourtDetailActivity extends AppCompatActivity {
                         }
 
                         TimeSlot slot = new TimeSlot(sId, cId, date,
-                                startTime != null ? startTime : "06:00",
+                                stVal,
                                 endTime != null ? endTime : "07:00",
                                 price,
                                 status != null ? status : "AVAILABLE");
@@ -389,7 +429,8 @@ public class CourtDetailActivity extends AppCompatActivity {
 
         for (int i = 0; i < startTimes.length; i++) {
             String slotId = "slot_" + (i + 1);
-            TimeSlot s = new TimeSlot(slotId, cId, date, startTimes[i], endTimes[i], courtBasePrice, "AVAILABLE");
+            double slotPrice = getSlotPriceForTime(startTimes[i]);
+            TimeSlot s = new TimeSlot(slotId, cId, date, startTimes[i], endTimes[i], slotPrice, "AVAILABLE");
             timeSlotList.add(s);
             batchSlots.put(slotId, s);
         }
