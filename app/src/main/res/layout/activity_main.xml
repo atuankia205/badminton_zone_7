@@ -73,6 +73,43 @@
                 app:layout_constraintBottom_toBottomOf="parent"/>
         </androidx.constraintlayout.widget.ConstraintLayout>
 
+        <!-- Thanh tìm kiếm nhanh (ẩn mặc định, bật khi chạm ivSearch) -->
+        <LinearLayout
+            android:id="@+id/layoutSearchBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_search_bar"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="4dp"
+            android:visibility="gone">
+
+            <EditText
+                android:id="@+id/etSearchCourt"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:hint="Tìm theo tên sân hoặc địa chỉ..."
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_hint"
+                android:textSize="14sp" />
+
+            <ImageView
+                android:id="@+id/ivClearSearch"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:padding="2dp"
+                android:src="@android:drawable/ic_menu_close_clear_cancel"
+                app:tint="@color/text_secondary" />
+        </LinearLayout>
+
         <!-- Dòng 2: Thanh phân loại (TabLayout) có thể vuốt ngang -->
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/tabCategories"
@@ -107,6 +144,41 @@
         </com.google.android.material.tabs.TabLayout>
     </LinearLayout>
 
+    <!-- Thanh thông báo bộ lọc đang áp dụng (chỉ hiện khi có filter từ FilterActivity) -->
+    <LinearLayout
+        android:id="@+id/layoutActiveFilter"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/brand_primary_soft"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="8dp"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/headerLayout">
+
+        <TextView
+            android:id="@+id/tvActiveFilter"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Đang lọc..."
+            android:textColor="@color/brand_primary_dark"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvClearFilter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="2dp"
+            android:text="Xóa lọc ✕"
+            android:textColor="@color/status_error"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
     <!-- Danh sách sân -->
     <!-- Đã thêm tools:listitem để xem trước thẻ sân -->
     <androidx.recyclerview.widget.RecyclerView
@@ -115,7 +187,7 @@
         android:layout_height="0dp"
         android:clipToPadding="false"
         android:paddingTop="16dp"
-        app:layout_constraintTop_toBottomOf="@id/headerLayout"
+        app:layout_constraintTop_toBottomOf="@id/layoutActiveFilter"
         app:layout_constraintBottom_toTopOf="@id/bottomNavigation"
         tools:listitem="@layout/item_court" />
 

@@ -12,6 +12,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.badmintonbooking.R;
+import com.example.badmintonbooking.viewmodel.BookingViewModel;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.*;
@@ -25,8 +26,14 @@ public class DetailActivity extends AppCompatActivity {
     private TextView tvDetailBookingId, tvDetailCourtName, tvDetailTimeSlots, tvDetailTotalAmount;
     private TextView tvStatusChoXacNhan, tvStatusDaXacNhan, tvStatusHoanThanh;
     private MaterialButton btnHuyDon, btnDanhGia;
-    private DatabaseReference bookingRef;
-    private String bookingId, courtId;
+
+    private DatabaseReference rootRef, bookingRef;
+    private ValueEventListener bookingListener;
+
+    private String bookingId;
+    private String displayCourtName;
+    private String actualCourtId;
+    private String rejectReason;
     private boolean isReviewed = false;
     private String currentStatus = "PENDING";
 
@@ -57,8 +64,8 @@ public class DetailActivity extends AppCompatActivity {
         btnHuyDon = findViewById(R.id.btnHuyDon);
         btnDanhGia = findViewById(R.id.btnDanhGia);
 
-        bookingRef = FirebaseDatabase.getInstance("https://badminton-booking-9e3a2-default-rtdb.asia-southeast1.firebasedatabase.app/")
-                .getReference("bookings").child(bookingId);
+        rootRef = FirebaseDatabase.getInstance(BookingViewModel.DATABASE_URL).getReference();
+        bookingRef = rootRef.child("bookings").child(bookingId);
 
         loadBookingDetailsSafely();
 
@@ -67,7 +74,7 @@ public class DetailActivity extends AppCompatActivity {
     }
 
     private void loadBookingDetailsSafely() {
-        bookingRef.addValueEventListener(new ValueEventListener() {
+        bookingListener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 try {
@@ -76,10 +83,13 @@ public class DetailActivity extends AppCompatActivity {
                     String shortId = bookingId.length() > 6 ? bookingId.substring(0, 6) : bookingId;
                     tvDetailBookingId.setText("Mã đơn: #" + shortId);
 
-                    courtId = snapshot.child("courtId").getValue(String.class);
-                    if (courtId != null) tvDetailCourtName.setText(courtId);
+                    displayCourtName = snapshot.child("courtId").getValue(String.class);
+                    actualCourtId = snapshot.child("actualCourtId").getValue(String.class);
+                    rejectReason = snapshot.child("rejectReason").getValue(String.class);
 
-                    Double total = 0.0;
+                    if (displayCourtName != null) tvDetailCourtName.setText(displayCourtName);
+
+                    double total = 0.0;
                     Object tObj = snapshot.child("totalPrice").getValue();
                     if (tObj instanceof Number) total = ((Number) tObj).doubleValue();
                     tvDetailTotalAmount.setText("Tổng thanh toán: " + new DecimalFormat("###,###,###").format(total) + " VNĐ");
@@ -102,25 +112,30 @@ public class DetailActivity extends AppCompatActivity {
                     if (currentStatus == null) currentStatus = "PENDING";
                     updateStatusUI(currentStatus);
 
-                    // Trạng thái nút Đánh giá
+                    // Chỉ hiển thị và cho phép Đánh giá khi đơn ở trạng thái COMPLETED (UC32)
                     Boolean rev = snapshot.child("reviewed").getValue(Boolean.class);
                     isReviewed = Boolean.TRUE.equals(rev);
 
-                    if (isReviewed) {
-                        btnDanhGia.setEnabled(false);
-                        btnDanhGia.setText("Đã đánh giá ⭐");
-                        btnDanhGia.setAlpha(0.5f);
+                    if ("COMPLETED".equalsIgnoreCase(currentStatus)) {
+                        btnDanhGia.setVisibility(View.VISIBLE);
+                        if (isReviewed) {
+                            btnDanhGia.setEnabled(false);
+                            btnDanhGia.setText("Đã đánh giá ⭐");
+                            btnDanhGia.setAlpha(0.5f);
+                        } else {
+                            btnDanhGia.setEnabled(true);
+                            btnDanhGia.setText("Đánh giá sân");
+                            btnDanhGia.setAlpha(1.0f);
+                        }
                     } else {
-                        btnDanhGia.setEnabled(true);
-                        btnDanhGia.setText("Đánh giá sân");
-                        btnDanhGia.setAlpha(1.0f);
+                        btnDanhGia.setVisibility(View.GONE);
+                        btnDanhGia.setEnabled(false);
                     }
 
-                    // CHẶN HỦY ĐƠN KHI ĐÃ HOÀN THÀNH HOẶC ĐÃ HỦY
-                    if ("COMPLETED".equalsIgnoreCase(currentStatus)) {
-                        btnHuyDon.setEnabled(false);
-                        btnHuyDon.setVisibility(View.GONE); // Ẩn nút hủy đơn
-                    } else if ("CANCELLED".equalsIgnoreCase(currentStatus)) {
+                    // CHẶN HỦY ĐƠN KHI ĐÃ HOÀN THÀNH, ĐÃ HỦY HOẶC BỊ TỪ CHỐI
+                    if ("COMPLETED".equalsIgnoreCase(currentStatus)
+                            || "CANCELLED".equalsIgnoreCase(currentStatus)
+                            || "REJECTED".equalsIgnoreCase(currentStatus)) {
                         btnHuyDon.setEnabled(false);
                         btnHuyDon.setVisibility(View.GONE);
                     } else {
@@ -136,14 +151,20 @@ public class DetailActivity extends AppCompatActivity {
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {}
-        });
+        };
+        bookingRef.addValueEventListener(bookingListener);
     }
 
     private void updateStatusUI(String status) {
+        tvStatusChoXacNhan.setText("○  Chờ xác nhận thanh toán");
         tvStatusChoXacNhan.setBackgroundColor(Color.parseColor("#F1F5F9"));
         tvStatusChoXacNhan.setTextColor(Color.parseColor("#64748B"));
+
+        tvStatusDaXacNhan.setText("○  Đã xác nhận đặt sân");
         tvStatusDaXacNhan.setBackgroundColor(Color.parseColor("#F1F5F9"));
         tvStatusDaXacNhan.setTextColor(Color.parseColor("#64748B"));
+
+        tvStatusHoanThanh.setText("○  Hoàn thành ca chơi");
         tvStatusHoanThanh.setBackgroundColor(Color.parseColor("#F1F5F9"));
         tvStatusHoanThanh.setTextColor(Color.parseColor("#64748B"));
 
@@ -154,11 +175,18 @@ public class DetailActivity extends AppCompatActivity {
         } else if ("CONFIRMED".equalsIgnoreCase(status)) {
             tvStatusDaXacNhan.setText("●  Đã xác nhận đặt sân");
             tvStatusDaXacNhan.setBackgroundColor(Color.parseColor("#DCFCE7"));
-            tvStatusDaXacNhan.setTextColor(Color.parseColor("#16A34A"));
+            tvStatusDaXacNhan.setTextColor(Color.parseColor("#15803D"));
         } else if ("COMPLETED".equalsIgnoreCase(status)) {
             tvStatusHoanThanh.setText("●  Hoàn thành ca chơi");
             tvStatusHoanThanh.setBackgroundColor(Color.parseColor("#DCFCE7"));
-            tvStatusHoanThanh.setTextColor(Color.parseColor("#16A34A"));
+            tvStatusHoanThanh.setTextColor(Color.parseColor("#15803D"));
+        } else if ("REJECTED".equalsIgnoreCase(status)) {
+            String reasonSuffix = (rejectReason != null && !rejectReason.trim().isEmpty())
+                    ? " (" + rejectReason.trim() + ")"
+                    : "";
+            tvStatusChoXacNhan.setText("●  Đơn bị chủ sân từ chối" + reasonSuffix);
+            tvStatusChoXacNhan.setBackgroundColor(Color.parseColor("#FEE2E2"));
+            tvStatusChoXacNhan.setTextColor(Color.parseColor("#DC2626"));
         } else if ("CANCELLED".equalsIgnoreCase(status)) {
             tvStatusChoXacNhan.setText("●  Đơn đặt đã bị hủy");
             tvStatusChoXacNhan.setBackgroundColor(Color.parseColor("#FEE2E2"));
@@ -171,8 +199,8 @@ public class DetailActivity extends AppCompatActivity {
             Toast.makeText(this, "Ca chơi đã hoàn thành, không thể hủy đơn đặt!", Toast.LENGTH_SHORT).show();
             return;
         }
-        if ("CANCELLED".equalsIgnoreCase(currentStatus)) {
-            Toast.makeText(this, "Đơn đặt này đã bị hủy trước đó!", Toast.LENGTH_SHORT).show();
+        if ("CANCELLED".equalsIgnoreCase(currentStatus) || "REJECTED".equalsIgnoreCase(currentStatus)) {
+            Toast.makeText(this, "Đơn đặt này đã kết thúc, không thể hủy!", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -187,36 +215,29 @@ public class DetailActivity extends AppCompatActivity {
                         public void onDataChange(@NonNull DataSnapshot snapshot) {
                             try {
                                 String targetCourtId = snapshot.child("actualCourtId").getValue(String.class);
-                                if (targetCourtId == null) targetCourtId = "court_02";
-
                                 String subCourt = snapshot.child("subCourt").getValue(String.class);
-                                if (subCourt == null) subCourt = "Sân 1";
-
                                 String bookingDate = snapshot.child("date").getValue(String.class);
-                                if (bookingDate == null) bookingDate = "2026-09-03";
 
-                                DatabaseReference timeSlotsRoot = FirebaseDatabase.getInstance("https://badminton-booking-9e3a2-default-rtdb.asia-southeast1.firebasedatabase.app/")
-                                        .getReference("timeSlots");
+                                // Chỉ giải phóng đúng slot thuộc targetCourtId đã đặt (KHÔNG đụng vào court_01)
+                                if (targetCourtId != null && !targetCourtId.trim().isEmpty()
+                                        && subCourt != null && !subCourt.trim().isEmpty()
+                                        && bookingDate != null && !bookingDate.trim().isEmpty()) {
 
-                                DataSnapshot slotsSnap = snapshot.child("bookedSlots");
-                                if (slotsSnap.exists()) {
-                                    for (DataSnapshot s : slotsSnap.getChildren()) {
-                                        String sId = s.child("_id").getValue(String.class);
-                                        if (sId == null) sId = s.child("slotId").getValue(String.class);
-                                        if (sId == null) sId = s.getKey();
+                                    DatabaseReference dateSlotsRef = rootRef.child("timeSlots")
+                                            .child(targetCourtId.trim())
+                                            .child(subCourt.trim())
+                                            .child(bookingDate.trim());
 
-                                        if (sId != null) {
-                                            timeSlotsRoot.child(targetCourtId)
-                                                    .child(subCourt)
-                                                    .child(bookingDate)
-                                                    .child(sId)
-                                                    .child("status").setValue("AVAILABLE");
+                                    DataSnapshot slotsSnap = snapshot.child("bookedSlots");
+                                    if (slotsSnap.exists()) {
+                                        for (DataSnapshot s : slotsSnap.getChildren()) {
+                                            String sId = s.child("_id").getValue(String.class);
+                                            if (sId == null) sId = s.child("slotId").getValue(String.class);
+                                            if (sId == null) sId = s.getKey();
 
-                                            timeSlotsRoot.child("court_01")
-                                                    .child(subCourt)
-                                                    .child(bookingDate)
-                                                    .child(sId)
-                                                    .child("status").setValue("AVAILABLE");
+                                            if (sId != null && !sId.isEmpty()) {
+                                                dateSlotsRef.child(sId).child("status").setValue("AVAILABLE");
+                                            }
                                         }
                                     }
                                 }
@@ -236,19 +257,37 @@ public class DetailActivity extends AppCompatActivity {
     }
 
     private void showReviewDialog() {
-        String targetName = (courtId != null && !courtId.isEmpty()) ? courtId : "Sân Cầu Lông ĐH Công Nghiệp";
+        if (!"COMPLETED".equalsIgnoreCase(currentStatus)) {
+            Toast.makeText(this, "Chỉ có thể đánh giá sau khi hoàn thành ca chơi!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (isReviewed) {
+            Toast.makeText(this, "Bạn đã đánh giá đơn này rồi!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        final String targetCourtId = (actualCourtId != null && !actualCourtId.trim().isEmpty())
+                ? actualCourtId.trim()
+                : null;
+        if (targetCourtId == null) {
+            Toast.makeText(this, "Không xác định được mã cụm sân để lưu đánh giá!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String targetName = (displayCourtName != null && !displayCourtName.isEmpty()) ? displayCourtName : targetCourtId;
         RatingDialog ratingDialog = new RatingDialog(targetName, (rating, comment) -> {
             String userId = FirebaseAuth.getInstance().getCurrentUser() != null
                     ? FirebaseAuth.getInstance().getCurrentUser().getUid() : "anonymous";
             String userEmail = FirebaseAuth.getInstance().getCurrentUser() != null
                     ? FirebaseAuth.getInstance().getCurrentUser().getEmail() : "anonymous";
 
-            DatabaseReference revRef = FirebaseDatabase.getInstance("https://badminton-booking-9e3a2-default-rtdb.asia-southeast1.firebasedatabase.app/")
-                    .getReference("reviews").child(courtId != null ? courtId : "court_01");
+            // Lưu đánh giá vào đúng nhánh reviews/{actualCourtId}
+            DatabaseReference revRef = rootRef.child("reviews").child(targetCourtId);
 
             String rId = revRef.push().getKey();
             Map<String, Object> map = new HashMap<>();
             map.put("bookingId", bookingId);
+            map.put("courtId", targetCourtId);
             map.put("userId", userId);
             map.put("userEmail", userEmail);
             map.put("rating", rating);
@@ -256,12 +295,57 @@ public class DetailActivity extends AppCompatActivity {
             map.put("createdAt", System.currentTimeMillis());
 
             if (rId != null) {
-                revRef.child(rId).setValue(map).addOnSuccessListener(aVoid -> {
-                    bookingRef.child("reviewed").setValue(true);
-                    Toast.makeText(DetailActivity.this, "🎉 Cảm ơn bạn đã gửi đánh giá!", Toast.LENGTH_SHORT).show();
-                });
+                revRef.child(rId).setValue(map)
+                        .addOnSuccessListener(aVoid -> {
+                            bookingRef.child("reviewed").setValue(true);
+                            recalculateCourtRating(targetCourtId);
+                            Toast.makeText(DetailActivity.this, "🎉 Cảm ơn bạn đã gửi đánh giá!", Toast.LENGTH_SHORT).show();
+                        })
+                        .addOnFailureListener(e -> Toast.makeText(DetailActivity.this,
+                                "Lỗi lưu đánh giá: " + e.getMessage(),
+                                Toast.LENGTH_LONG).show());
             }
         });
         ratingDialog.show(getSupportFragmentManager(), "RatingDialog");
+    }
+
+    /**
+     * Tính lại điểm trung bình (rating) và tổng số đánh giá (reviewCount)
+     * từ nhánh reviews/{actualCourtId} rồi cập nhật lên courts/{actualCourtId}.
+     */
+    private void recalculateCourtRating(String targetCourtId) {
+        rootRef.child("reviews").child(targetCourtId)
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        int count = 0;
+                        double sum = 0.0;
+                        for (DataSnapshot item : snapshot.getChildren()) {
+                            Object rObj = item.child("rating").getValue();
+                            if (rObj instanceof Number) {
+                                sum += ((Number) rObj).doubleValue();
+                                count++;
+                            }
+                        }
+                        if (count > 0) {
+                            double avg = Math.round((sum / count) * 10.0) / 10.0;
+                            Map<String, Object> courtRatingUpdate = new HashMap<>();
+                            courtRatingUpdate.put("rating", avg);
+                            courtRatingUpdate.put("reviewCount", count);
+                            rootRef.child("courts").child(targetCourtId).updateChildren(courtRatingUpdate);
+                        }
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {}
+                });
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (bookingRef != null && bookingListener != null) {
+            bookingRef.removeEventListener(bookingListener);
+        }
     }
 }

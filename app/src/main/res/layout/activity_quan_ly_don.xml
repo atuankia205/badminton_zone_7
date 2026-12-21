@@ -3,19 +3,18 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8FAFC"
+    android:background="@color/bg_screen"
     android:orientation="vertical">
 
     <!-- HEADER XANH LÁ (CÓ NÚT BACK VÀ TIÊU ĐỀ) -->
     <LinearLayout
+        android:id="@+id/headerLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/brand_primary"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="36dp"
-        android:paddingBottom="14dp">
+        android:padding="16dp">
 
         <ImageView
             android:id="@+id/btnBack"
@@ -24,7 +23,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:padding="4dp"
             android:src="@android:drawable/ic_menu_revert"
-            app:tint="#FFFFFF" />
+            app:tint="@color/text_on_primary" />
 
         <TextView
             android:layout_width="0dp"
@@ -32,7 +31,7 @@
             android:layout_marginStart="14dp"
             android:layout_weight="1"
             android:text="Duyệt đơn đặt sân"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/text_on_primary"
             android:textSize="20sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -47,14 +46,14 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- THẺ THÔNG TIN ĐƠN CHỜ DUYỆT -->
+            <!-- THẺ THÔNG TIN ĐƠN ĐANG CHỌN -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="#FFFFFF"
+                app:cardBackgroundColor="@color/bg_surface"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="3dp"
-                app:strokeColor="#E2E8F0"
+                app:strokeColor="@color/border_subtle"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -67,11 +66,11 @@
                         android:id="@+id/tvDetailStatus"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:background="#FEF3C7"
+                        android:background="@color/status_warning_bg"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="4dp"
                         android:text="CHỜ CHỦ SÂN DUYỆT"
-                        android:textColor="#B45309"
+                        android:textColor="@color/status_warning_text"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -81,7 +80,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:text="Tên sân"
-                        android:textColor="#0F172A"
+                        android:textColor="@color/text_primary"
                         android:textSize="19sp"
                         android:textStyle="bold" />
 
@@ -91,35 +90,80 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:text="Khách đặt: Đang tải..."
-                        android:textColor="#475569"
+                        android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- NÚT DUYỆT ĐƠN -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnChiTiet"
+            <!-- CỤM NÚT DUYỆT & TỪ CHỐI ĐƠN -->
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="54dp"
-                android:layout_marginTop="24dp"
-                android:backgroundTint="@color/brand_primary"
-                android:text="XÁC NHẬN DUYỆT ĐƠN NÀY"
-                android:textColor="#FFFFFF"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                app:cornerRadius="12dp" />
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnChiTiet"
+                    android:layout_width="0dp"
+                    android:layout_height="52dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/brand_primary"
+                    android:text="XÁC NHẬN DUYỆT"
+                    android:textColor="@color/text_on_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="12dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTuChoi"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="52dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:text="TỪ CHỐI ĐƠN"
+                    android:textColor="@color/status_error"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/bg_surface"
+                    app:cornerRadius="12dp"
+                    app:strokeColor="@color/status_error"
+                    app:strokeWidth="1.5dp" />
+            </LinearLayout>
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnHoanThanh"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
                 android:layout_marginTop="10dp"
-                android:backgroundTint="#0284C7"
+                android:backgroundTint="@color/status_info"
                 android:text="XÁC NHẬN HOÀN THÀNH CA CHƠI"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_on_primary"
                 android:textSize="15sp"
                 android:textStyle="bold"
-                app:cornerRadius="10dp" />
+                app:cornerRadius="12dp" />
+
+            <!-- DANH SÁCH TẤT CẢ CÁC ĐƠN CỦA CHỦ SÂN -->
+            <TextView
+                android:id="@+id/tvOwnerBookingListTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:layout_marginBottom="10dp"
+                android:text="Danh sách đơn đặt của cụm sân (chạm để chọn):"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvOwnerBookings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:nestedScrollingEnabled="false" />
+
         </LinearLayout>
     </ScrollView>
 

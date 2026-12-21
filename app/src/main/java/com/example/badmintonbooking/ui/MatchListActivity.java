@@ -56,11 +56,11 @@ public class MatchListActivity extends AppCompatActivity {
         // 3. Đồng thời kiểm tra lại role ADMIN trực tiếp từ Firebase
         checkAdminFromFirebase();
 
-        // Nút "+ Tạo bài"
+        // Nút "+ Tạo bài" -> mở CreatePostActivity để lưu bài đăng vào Room Database
         MaterialButton btnGoCreate = findViewById(R.id.btn_go_create_match);
         if (btnGoCreate != null) {
             btnGoCreate.setOnClickListener(v -> {
-                startActivity(new Intent(MatchListActivity.this, CreateMatchActivity.class));
+                startActivity(new Intent(MatchListActivity.this, CreatePostActivity.class));
             });
         }
 

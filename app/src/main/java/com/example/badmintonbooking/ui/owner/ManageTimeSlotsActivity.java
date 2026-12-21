@@ -1,45 +1,120 @@
 package com.example.badmintonbooking.ui.owner;
 
+import android.app.DatePickerDialog;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.Switch;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.example.badmintonbooking.R;
+import com.example.badmintonbooking.data.TimeSlot;
+import com.example.badmintonbooking.viewmodel.BookingViewModel;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.MutableData;
+import com.google.firebase.database.Transaction;
 import com.google.firebase.database.ValueEventListener;
 
-public class ManageTimeSlotsActivity extends AppCompatActivity {
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
-    private static final String DATABASE_URL =
-            "https://badminton-booking-9e3a2-default-rtdb.asia-southeast1.firebasedatabase.app/";
+public class ManageTimeSlotsActivity extends AppCompatActivity {
 
     private EditText etSubCourtId, etTimeSlot;
     private Switch switchLockStatus;
     private Button btnUpdateStatus;
+    private MaterialButton btnSelectDate;
+    private TextView tvOwnerCourtTitle, tvSelectedSubCourtOwner;
+    private LinearLayout layoutOwnerSubCourts, layoutSlotsList;
+
+    private DatabaseReference mDatabase;
+    private DatabaseReference currentSlotsRef;
+    private ValueEventListener currentSlotsListener;
+
     private String ownerCourtId = null;
+    private String ownerCourtName = null;
+    private int totalSubCourts = 6;
+    private double courtBasePrice = 80000.0;
+
+    private String selectedSubCourt = "Sân 1";
+    private String selectedDate;
+    private String selectedSlotId = null;
+    private String selectedSlotLabel = null;
+    private final List<TimeSlot> currentSlots = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_manage_time_slots);
 
+        View headerLayout = findViewById(R.id.headerLayout);
+        if (headerLayout != null) {
+            final int basePaddingTop = headerLayout.getPaddingTop();
+            ViewCompat.setOnApplyWindowInsetsListener(headerLayout, (v, insets) -> {
+                Insets statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars());
+                v.setPadding(
+                        v.getPaddingLeft(),
+                        basePaddingTop + statusBars.top,
+                        v.getPaddingRight(),
+                        v.getPaddingBottom()
+                );
+                return insets;
+            });
+        }
+
+        ImageView btnBack = findViewById(R.id.btnBack);
+        if (btnBack != null) btnBack.setOnClickListener(v -> finish());
+
         etSubCourtId = findViewById(R.id.etSubCourtId);
         etTimeSlot = findViewById(R.id.etTimeSlot);
         switchLockStatus = findViewById(R.id.switchLockStatus);
         btnUpdateStatus = findViewById(R.id.btnUpdateStatus);
+        btnSelectDate = findViewById(R.id.btnSelectDate);
+        tvOwnerCourtTitle = findViewById(R.id.tvOwnerCourtTitle);
+        tvSelectedSubCourtOwner = findViewById(R.id.tvSelectedSubCourtOwner);
+        layoutOwnerSubCourts = findViewById(R.id.layoutOwnerSubCourts);
+        layoutSlotsList = findViewById(R.id.layoutSlotsList);
+
+        mDatabase = FirebaseDatabase.getInstance(BookingViewModel.DATABASE_URL).getReference();
+
+        // Mặc định chọn ngày hôm nay (định dạng yyyy-MM-dd giống CourtDetailActivity)
+        Date now = new Date();
+        selectedDate = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(now);
+        updateDateButtonLabel(now);
+
+        if (btnSelectDate != null) {
+            btnSelectDate.setOnClickListener(v -> showDatePicker());
+        }
 
         btnUpdateStatus.setEnabled(false);
-        loadOwnerCourtId();
+        loadOwnerCourtInfo();
 
         btnUpdateStatus.setOnClickListener(v -> {
             if (ownerCourtId == null || ownerCourtId.isEmpty()) {
@@ -48,29 +123,59 @@ public class ManageTimeSlotsActivity extends AppCompatActivity {
                         Toast.LENGTH_LONG).show();
                 return;
             }
-
-            String subCourtId = etSubCourtId.getText().toString().trim();
-            String timeSlot = etTimeSlot.getText().toString().trim();
-            boolean isLocked = switchLockStatus.isChecked();
-
-            if (subCourtId.isEmpty() || timeSlot.isEmpty()) {
-                Toast.makeText(this, "Vui lòng nhập mã sân và khung giờ!", Toast.LENGTH_SHORT).show();
+            if (selectedSlotId == null || selectedSlotId.isEmpty()) {
+                Toast.makeText(this, "Vui lòng chạm chọn 1 khung giờ cần khóa hoặc mở!", Toast.LENGTH_SHORT).show();
                 return;
             }
-            toggleTimeSlotStatus(subCourtId, timeSlot, isLocked);
+
+            boolean shouldLock = switchLockStatus.isChecked();
+            toggleTimeSlotStatus(selectedSubCourt, selectedDate, selectedSlotId, shouldLock);
         });
     }
 
-    private void loadOwnerCourtId() {
+    private void showDatePicker() {
+        Calendar cal = Calendar.getInstance();
+        try {
+            Date parsed = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).parse(selectedDate);
+            if (parsed != null) cal.setTime(parsed);
+        } catch (Exception ignored) {}
+
+        new DatePickerDialog(
+                this,
+                (view, year, month, dayOfMonth) -> {
+                    Calendar picked = Calendar.getInstance();
+                    picked.set(year, month, dayOfMonth);
+                    selectedDate = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(picked.getTime());
+                    updateDateButtonLabel(picked.getTime());
+                    clearSlotSelection();
+                    loadSlotsRealtime();
+                },
+                cal.get(Calendar.YEAR),
+                cal.get(Calendar.MONTH),
+                cal.get(Calendar.DAY_OF_MONTH)
+        ).show();
+    }
+
+    private void updateDateButtonLabel(Date date) {
+        if (btnSelectDate == null) return;
+        String todayStr = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
+        String pickedStr = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(date);
+        String display = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(date);
+        if (todayStr.equals(pickedStr)) {
+            btnSelectDate.setText("📅 Hôm nay (" + display + ")");
+        } else {
+            btnSelectDate.setText("📅 Ngày " + display);
+        }
+    }
+
+    private void loadOwnerCourtInfo() {
         FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
         if (currentUser == null) {
             Toast.makeText(this, "Vui lòng đăng nhập tài khoản Chủ sân!", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        FirebaseDatabase.getInstance(DATABASE_URL)
-                .getReference("users")
-                .child(currentUser.getUid())
+        mDatabase.child("users").child(currentUser.getUid())
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
@@ -78,11 +183,20 @@ public class ManageTimeSlotsActivity extends AppCompatActivity {
                         if (cId == null || cId.trim().isEmpty()) {
                             cId = snapshot.child("managedCourtId").getValue(String.class);
                         }
+                        String cName = snapshot.child("courtName").getValue(String.class);
+                        if (cName == null || cName.trim().isEmpty()) {
+                            cName = snapshot.child("managedCourtName").getValue(String.class);
+                        }
+
                         if (cId != null && !cId.trim().isEmpty()) {
                             ownerCourtId = cId.trim();
+                            ownerCourtName = (cName != null && !cName.trim().isEmpty()) ? cName.trim() : ownerCourtId;
+                            if (tvOwnerCourtTitle != null) tvOwnerCourtTitle.setText(ownerCourtName);
                             btnUpdateStatus.setEnabled(true);
+                            loadCourtConfigAndSlots();
                         } else {
                             ownerCourtId = null;
+                            if (tvOwnerCourtTitle != null) tvOwnerCourtTitle.setText("Chưa thiết lập sân");
                             btnUpdateStatus.setEnabled(false);
                             Toast.makeText(ManageTimeSlotsActivity.this,
                                     "Bạn chưa chọn sân quản lý! Vui lòng vào Quản lý sân để chọn sân có sẵn trước.",
@@ -99,19 +213,321 @@ public class ManageTimeSlotsActivity extends AppCompatActivity {
                 });
     }
 
-    // Logic khóa/mở khung giờ linh hoạt trên Firebase
-    private void toggleTimeSlotStatus(String subCourtId, String timeSlot, boolean isLocked) {
-        DatabaseReference slotRef = FirebaseDatabase.getInstance(DATABASE_URL)
-                .getReference("TimeSlots")
-                .child(ownerCourtId)
-                .child(subCourtId)
-                .child(timeSlot);
+    private void loadCourtConfigAndSlots() {
+        mDatabase.child("courts").child(ownerCourtId)
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        if (snapshot.exists()) {
+                            String dbName = snapshot.child("courtName").getValue(String.class);
+                            if (dbName != null && !dbName.trim().isEmpty()) {
+                                ownerCourtName = dbName.trim();
+                                if (tvOwnerCourtTitle != null) tvOwnerCourtTitle.setText(ownerCourtName);
+                            }
 
-        slotRef.child("isLocked").setValue(isLocked)
-                .addOnSuccessListener(aVoid -> {
-                    String msg = isLocked ? "Đã khóa khung giờ: " + timeSlot : "Đã mở khung giờ: " + timeSlot;
-                    Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
-                })
-                .addOnFailureListener(e -> Toast.makeText(this, "Lỗi cập nhật: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+                            Object countObj = snapshot.child("totalCourts").getValue();
+                            if (countObj instanceof Number && ((Number) countObj).intValue() > 0) {
+                                totalSubCourts = ((Number) countObj).intValue();
+                            }
+
+                            Object priceObj = snapshot.child("price").getValue();
+                            if (priceObj instanceof Number && ((Number) priceObj).doubleValue() > 0) {
+                                courtBasePrice = ((Number) priceObj).doubleValue();
+                            }
+                        }
+
+                        renderSubCourtButtons();
+                        loadSlotsRealtime();
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        renderSubCourtButtons();
+                        loadSlotsRealtime();
+                    }
+                });
+    }
+
+    private void renderSubCourtButtons() {
+        if (layoutOwnerSubCourts == null) return;
+        layoutOwnerSubCourts.removeAllViews();
+
+        int safeCount = Math.max(1, totalSubCourts);
+        for (int i = 1; i <= safeCount; i++) {
+            final String subCourtName = "Sân " + i;
+            MaterialButton btn = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+            btn.setText(subCourtName);
+            btn.setCornerRadius(20);
+            btn.setTextSize(13);
+
+            boolean isSelected = subCourtName.equals(selectedSubCourt);
+            btn.setStrokeColorResource(isSelected ? R.color.brand_primary : R.color.border_default);
+            btn.setTextColor(ContextCompat.getColor(this, isSelected ? R.color.brand_primary : R.color.text_secondary));
+
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            params.setMargins(0, 0, 12, 0);
+            btn.setLayoutParams(params);
+
+            btn.setOnClickListener(v -> {
+                selectedSubCourt = subCourtName;
+                if (tvSelectedSubCourtOwner != null) {
+                    tvSelectedSubCourtOwner.setText("Chọn sân con: " + selectedSubCourt);
+                }
+                if (etSubCourtId != null) {
+                    etSubCourtId.setText(selectedSubCourt);
+                }
+                clearSlotSelection();
+                renderSubCourtButtons();
+                loadSlotsRealtime();
+            });
+
+            layoutOwnerSubCourts.addView(btn);
+        }
+
+        if (tvSelectedSubCourtOwner != null) {
+            tvSelectedSubCourtOwner.setText("Chọn sân con: " + selectedSubCourt);
+        }
+        if (etSubCourtId != null) {
+            etSubCourtId.setText(selectedSubCourt);
+        }
+    }
+
+    private void loadSlotsRealtime() {
+        if (ownerCourtId == null || ownerCourtId.isEmpty()) return;
+
+        if (currentSlotsRef != null && currentSlotsListener != null) {
+            currentSlotsRef.removeEventListener(currentSlotsListener);
+        }
+
+        // Đường dẫn chuẩn đồng bộ 100% với CourtDetailActivity & BookingViewModel:
+        // timeSlots/{courtId}/{subCourt}/{date}
+        currentSlotsRef = mDatabase.child("timeSlots")
+                .child(ownerCourtId)
+                .child(selectedSubCourt)
+                .child(selectedDate);
+
+        currentSlotsListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                currentSlots.clear();
+
+                if (!snapshot.exists() || snapshot.getChildrenCount() == 0) {
+                    initDefaultSlotsForDate(currentSlotsRef);
+                    return;
+                }
+
+                for (DataSnapshot item : snapshot.getChildren()) {
+                    String sId = item.getKey();
+                    String startTime = item.child("startTime").getValue(String.class);
+                    String endTime = item.child("endTime").getValue(String.class);
+                    String status = item.child("status").getValue(String.class);
+                    double price = courtBasePrice;
+                    Object pObj = item.child("price").getValue();
+                    if (pObj instanceof Number && ((Number) pObj).doubleValue() > 0) {
+                        price = ((Number) pObj).doubleValue();
+                    }
+
+                    currentSlots.add(new TimeSlot(
+                            sId,
+                            ownerCourtId,
+                            selectedDate,
+                            startTime != null ? startTime : "06:00",
+                            endTime != null ? endTime : "07:00",
+                            price,
+                            status != null ? status : "AVAILABLE"
+                    ));
+                }
+
+                renderSlotsList();
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                Toast.makeText(ManageTimeSlotsActivity.this,
+                        "Lỗi tải khung giờ: " + error.getMessage(),
+                        Toast.LENGTH_SHORT).show();
+            }
+        };
+
+        currentSlotsRef.addValueEventListener(currentSlotsListener);
+    }
+
+    private void initDefaultSlotsForDate(DatabaseReference ref) {
+        String[] startTimes = {"06:00", "07:00", "08:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00"};
+        String[] endTimes   = {"07:00", "08:00", "09:00", "16:00", "17:00", "18:00", "19:00", "20:00", "21:00"};
+
+        Map<String, Object> batchSlots = new HashMap<>();
+        for (int i = 0; i < startTimes.length; i++) {
+            String slotId = "slot_" + (i + 1);
+            TimeSlot s = new TimeSlot(slotId, ownerCourtId, selectedDate, startTimes[i], endTimes[i], courtBasePrice, "AVAILABLE");
+            batchSlots.put(slotId, s);
+        }
+        ref.setValue(batchSlots);
+    }
+
+    private void renderSlotsList() {
+        if (layoutSlotsList == null) return;
+        layoutSlotsList.removeAllViews();
+
+        float density = getResources().getDisplayMetrics().density;
+        int marginBottom = (int) (8 * density);
+        int padH = (int) (14 * density);
+        int padV = (int) (12 * density);
+
+        for (TimeSlot slot : currentSlots) {
+            final String sId = slot.get_id();
+            final String label = slot.getStartTime() + " - " + slot.getEndTime();
+            final String status = slot.getStatus() != null ? slot.getStatus().toUpperCase(Locale.ROOT) : "AVAILABLE";
+            final boolean isSelected = sId != null && sId.equals(selectedSlotId);
+
+            MaterialCardView card = new MaterialCardView(this);
+            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            cardParams.bottomMargin = marginBottom;
+            card.setLayoutParams(cardParams);
+            card.setRadius(12 * density);
+            card.setCardElevation(isSelected ? 4 * density : 1 * density);
+
+            int bgColor;
+            int strokeColor;
+            int statusColor;
+            String statusText;
+
+            if ("BOOKED".equals(status) || "HELD".equals(status)) {
+                bgColor = Color.parseColor("#F1F5F9");
+                strokeColor = Color.parseColor("#CBD5E1");
+                statusColor = Color.parseColor("#64748B");
+                statusText = "Đã đặt (BOOKED)";
+            } else if ("LOCKED".equals(status)) {
+                bgColor = Color.parseColor("#FEE2E2");
+                strokeColor = isSelected ? Color.parseColor("#0F172A") : Color.parseColor("#EF4444");
+                statusColor = Color.parseColor("#DC2626");
+                statusText = "Đã khóa (LOCKED)";
+            } else {
+                bgColor = Color.parseColor("#DCFCE7");
+                strokeColor = isSelected ? Color.parseColor("#0F172A") : Color.parseColor("#15803D");
+                statusColor = Color.parseColor("#15803D");
+                statusText = "Còn trống (AVAILABLE)";
+            }
+
+            card.setCardBackgroundColor(bgColor);
+            card.setStrokeColor(strokeColor);
+            card.setStrokeWidth((int) ((isSelected ? 2.5f : 1f) * density));
+
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(padH, padV, padH, padV);
+
+            TextView tvTime = new TextView(this);
+            tvTime.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            tvTime.setText(label);
+            tvTime.setTextSize(15);
+            tvTime.setTextColor(Color.parseColor("#0F172A"));
+            tvTime.setTypeface(null, android.graphics.Typeface.BOLD);
+
+            TextView tvSt = new TextView(this);
+            tvSt.setText(statusText);
+            tvSt.setTextSize(13);
+            tvSt.setTextColor(statusColor);
+            tvSt.setTypeface(null, android.graphics.Typeface.BOLD);
+
+            row.addView(tvTime);
+            row.addView(tvSt);
+            card.addView(row);
+
+            card.setOnClickListener(v -> {
+                if ("BOOKED".equals(status) || "HELD".equals(status)) {
+                    Toast.makeText(ManageTimeSlotsActivity.this,
+                            "Khung giờ " + label + " đã có khách đặt (BOOKED), không thể khóa đè!",
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
+
+                selectedSlotId = sId;
+                selectedSlotLabel = label;
+                if (etTimeSlot != null) {
+                    etTimeSlot.setText(selectedSubCourt + " • " + label);
+                }
+                // Tự động gợi ý thao tác ngược lại với trạng thái hiện tại
+                if (switchLockStatus != null) {
+                    switchLockStatus.setChecked(!"LOCKED".equals(status));
+                }
+                renderSlotsList();
+            });
+
+            layoutSlotsList.addView(card);
+        }
+    }
+
+    private void clearSlotSelection() {
+        selectedSlotId = null;
+        selectedSlotLabel = null;
+        if (etTimeSlot != null) {
+            etTimeSlot.setText("");
+        }
+    }
+
+    /**
+     * Khóa/mở khung giờ bằng Firebase Transaction trên path chuẩn:
+     * timeSlots/{courtId}/{subCourt}/{date}/{slotId} với trường status ("AVAILABLE" | "LOCKED").
+     * Chặn khóa đè nếu khung giờ đang ở trạng thái "BOOKED".
+     */
+    private void toggleTimeSlotStatus(String subCourt, String date, String slotId, boolean isLocked) {
+        DatabaseReference slotRef = mDatabase.child("timeSlots")
+                .child(ownerCourtId)
+                .child(subCourt)
+                .child(date)
+                .child(slotId);
+
+        btnUpdateStatus.setEnabled(false);
+
+        slotRef.runTransaction(new Transaction.Handler() {
+            @NonNull
+            @Override
+            public Transaction.Result doTransaction(@NonNull MutableData currentData) {
+                String currentStatus = currentData.child("status").getValue(String.class);
+                if ("BOOKED".equalsIgnoreCase(currentStatus) || "HELD".equalsIgnoreCase(currentStatus)) {
+                    return Transaction.abort();
+                }
+
+                currentData.child("status").setValue(isLocked ? "LOCKED" : "AVAILABLE");
+                return Transaction.success(currentData);
+            }
+
+            @Override
+            public void onComplete(@Nullable DatabaseError error, boolean committed, @Nullable DataSnapshot currentData) {
+                btnUpdateStatus.setEnabled(true);
+                String displaySlot = selectedSlotLabel != null ? selectedSlotLabel : slotId;
+
+                if (error != null) {
+                    Toast.makeText(ManageTimeSlotsActivity.this,
+                            "Lỗi cập nhật: " + error.getMessage(),
+                            Toast.LENGTH_LONG).show();
+                } else if (!committed) {
+                    Toast.makeText(ManageTimeSlotsActivity.this,
+                            "Không thể khóa! Khung giờ " + displaySlot + " đã có khách đặt (BOOKED).",
+                            Toast.LENGTH_LONG).show();
+                } else {
+                    String msg = isLocked
+                            ? "Đã khóa khung giờ " + displaySlot + " (LOCKED)"
+                            : "Đã mở lại khung giờ " + displaySlot + " (AVAILABLE)";
+                    Toast.makeText(ManageTimeSlotsActivity.this, msg, Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (currentSlotsRef != null && currentSlotsListener != null) {
+            currentSlotsRef.removeEventListener(currentSlotsListener);
+        }
     }
 }

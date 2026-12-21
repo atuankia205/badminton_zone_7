@@ -2,29 +2,53 @@ package com.example.badmintonbooking.ui;
 
 import android.graphics.Color;
 import android.os.Bundle;
+import android.view.View;
+import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.badmintonbooking.R;
+import com.example.badmintonbooking.adapter.HistoryAdapter;
+import com.example.badmintonbooking.data.Booking;
+import com.example.badmintonbooking.viewmodel.BookingViewModel;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.*;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class QuanLyDonActivity extends AppCompatActivity {
 
-    private TextView tvCourtName, tvBookingInfo, tvStatus;
-    private MaterialButton btnDuyetDon, btnHoanThanh;
-    private DatabaseReference bookingsRef, userRef;
+    private TextView tvCourtName, tvBookingInfo, tvStatus, tvOwnerBookingListTitle;
+    private MaterialButton btnDuyetDon, btnTuChoi, btnHoanThanh;
+    private RecyclerView rvOwnerBookings;
+
+    private DatabaseReference bookingsRef, userRef, timeSlotsRootRef;
     private ValueEventListener bookingsListener;
+
     private String activeBookingId = null;
+    private DataSnapshot activeBookingSnapshot = null;
+
+    // Danh sách toàn bộ đơn thuộc cụm sân của chủ sân
+    private final List<DataSnapshot> myCourtBookingSnapshots = new ArrayList<>();
+    private final List<Booking> ownerBookingList = new ArrayList<>();
+    private HistoryAdapter ownerBookingsAdapter;
 
     // Tên sân và mã sân mà chủ sân này sở hữu
     private String myCourtName = null;
@@ -35,19 +59,60 @@ public class QuanLyDonActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_quan_ly_don);
 
+        View headerLayout = findViewById(R.id.headerLayout);
+        if (headerLayout != null) {
+            final int basePaddingTop = headerLayout.getPaddingTop();
+            ViewCompat.setOnApplyWindowInsetsListener(headerLayout, (v, insets) -> {
+                Insets statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars());
+                v.setPadding(
+                        v.getPaddingLeft(),
+                        basePaddingTop + statusBars.top,
+                        v.getPaddingRight(),
+                        v.getPaddingBottom()
+                );
+                return insets;
+            });
+        }
+
         ImageView btnBack = findViewById(R.id.btnBack);
         if (btnBack != null) btnBack.setOnClickListener(v -> finish());
 
         tvCourtName = findViewById(R.id.tvDetailCourtName);
         tvBookingInfo = findViewById(R.id.tvDetailTimeSlots);
         tvStatus = findViewById(R.id.tvDetailStatus);
+        tvOwnerBookingListTitle = findViewById(R.id.tvOwnerBookingListTitle);
         btnDuyetDon = findViewById(R.id.btnChiTiet);
+        btnTuChoi = findViewById(R.id.btnTuChoi);
         btnHoanThanh = findViewById(R.id.btnHoanThanh);
+        rvOwnerBookings = findViewById(R.id.rvOwnerBookings);
 
-        bookingsRef = FirebaseDatabase.getInstance("https://badminton-booking-9e3a2-default-rtdb.asia-southeast1.firebasedatabase.app/")
-                .getReference("bookings");
+        if (rvOwnerBookings != null) {
+            rvOwnerBookings.setLayoutManager(new LinearLayoutManager(this));
+            ownerBookingsAdapter = new HistoryAdapter(this, ownerBookingList, clickedBooking -> {
+                if (clickedBooking == null || clickedBooking.getBookingId() == null) return;
+                for (DataSnapshot snap : myCourtBookingSnapshots) {
+                    String key = snap.getKey();
+                    String bId = snap.child("bookingId").getValue(String.class);
+                    if (clickedBooking.getBookingId().equals(key) || clickedBooking.getBookingId().equals(bId)) {
+                        displayBooking(snap);
+                        Toast.makeText(this, "Đã chọn đơn #" + shortId(snap.getKey()), Toast.LENGTH_SHORT).show();
+                        break;
+                    }
+                }
+            });
+            rvOwnerBookings.setAdapter(ownerBookingsAdapter);
+        }
+
+        FirebaseDatabase db = FirebaseDatabase.getInstance(BookingViewModel.DATABASE_URL);
+        bookingsRef = db.getReference("bookings");
+        timeSlotsRootRef = db.getReference("timeSlots");
 
         checkOwnerCourtAndLoad();
+    }
+
+    private String shortId(String id) {
+        if (id == null) return "";
+        return id.length() > 6 ? id.substring(0, 6) : id;
     }
 
     private void checkOwnerCourtAndLoad() {
@@ -58,7 +123,7 @@ public class QuanLyDonActivity extends AppCompatActivity {
             return;
         }
 
-        userRef = FirebaseDatabase.getInstance("https://badminton-booking-9e3a2-default-rtdb.asia-southeast1.firebasedatabase.app/")
+        userRef = FirebaseDatabase.getInstance(BookingViewModel.DATABASE_URL)
                 .getReference("users").child(currentUser.getUid());
 
         userRef.addListenerForSingleValueEvent(new ValueEventListener() {
@@ -104,7 +169,6 @@ public class QuanLyDonActivity extends AppCompatActivity {
                     return;
                 }
 
-                // Lọc đơn chỉ thuộc về cụm sân của chủ sân này
                 loadBookingForMyCourtOnly();
             }
 
@@ -120,12 +184,14 @@ public class QuanLyDonActivity extends AppCompatActivity {
         bookingsListener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
+                myCourtBookingSnapshots.clear();
+                ownerBookingList.clear();
+
                 if (!snapshot.exists()) {
+                    refreshBookingListUI();
                     showEmptyBookingState();
                     return;
                 }
-
-                List<DataSnapshot> myCourtBookings = new ArrayList<>();
 
                 // DUYỆT TẤT CẢ CÁC ĐƠN VÀ CHỈ LẤY ĐƠN THUỘC ĐÚNG SÂN CỦA CHỦ SÂN NÀY
                 for (DataSnapshot item : snapshot.getChildren()) {
@@ -133,40 +199,74 @@ public class QuanLyDonActivity extends AppCompatActivity {
                     String bActualCourtId = item.child("actualCourtId").getValue(String.class);
 
                     if (isBookingBelongsToMyCourt(bCourtName, bActualCourtId)) {
-                        myCourtBookings.add(item);
+                        myCourtBookingSnapshots.add(item);
+
+                        String bId = item.child("bookingId").getValue(String.class);
+                        if (bId == null) bId = item.getKey();
+                        String email = item.child("userEmail").getValue(String.class);
+                        String st = item.child("status").getValue(String.class);
+                        if (st == null) st = "PENDING";
+                        double totalPrice = 0;
+                        Object pObj = item.child("totalPrice").getValue();
+                        if (pObj instanceof Number) totalPrice = ((Number) pObj).doubleValue();
+                        long ts = 0;
+                        Object tsObj = item.child("timestamp").getValue();
+                        if (tsObj instanceof Number) ts = ((Number) tsObj).longValue();
+
+                        Booking b = new Booking(
+                                bId,
+                                (bCourtName != null ? bCourtName : myCourtName) + (email != null ? " • " + email : ""),
+                                email,
+                                totalPrice,
+                                null,
+                                ts
+                        );
+                        b.setStatus(st);
+                        ownerBookingList.add(b);
                     }
                 }
 
-                if (myCourtBookings.isEmpty()) {
+                // Mới nhất lên đầu danh sách
+                Collections.reverse(ownerBookingList);
+                refreshBookingListUI();
+
+                if (myCourtBookingSnapshots.isEmpty()) {
                     showEmptyBookingState();
                     return;
                 }
 
-                // Ưu tiên chọn: 1. Đơn PENDING (chờ duyệt) -> 2. Đơn CONFIRMED -> 3. Đơn mới nhất
+                // Nếu đang chọn 1 đơn cụ thể -> giữ nguyên đơn đó để cập nhật trạng thái mượt
                 DataSnapshot selectedBooking = null;
-
-                for (int i = myCourtBookings.size() - 1; i >= 0; i--) {
-                    DataSnapshot b = myCourtBookings.get(i);
-                    String st = b.child("status").getValue(String.class);
-                    if ("PENDING".equalsIgnoreCase(st)) {
-                        selectedBooking = b;
-                        break;
-                    }
-                }
-
-                if (selectedBooking == null) {
-                    for (int i = myCourtBookings.size() - 1; i >= 0; i--) {
-                        DataSnapshot b = myCourtBookings.get(i);
-                        String st = b.child("status").getValue(String.class);
-                        if ("CONFIRMED".equalsIgnoreCase(st)) {
+                if (activeBookingId != null) {
+                    for (DataSnapshot b : myCourtBookingSnapshots) {
+                        if (activeBookingId.equals(b.getKey())) {
                             selectedBooking = b;
                             break;
                         }
                     }
                 }
 
+                // Nếu chưa chọn -> Ưu tiên: 1. PENDING -> 2. CONFIRMED -> 3. Đơn mới nhất
                 if (selectedBooking == null) {
-                    selectedBooking = myCourtBookings.get(myCourtBookings.size() - 1);
+                    for (int i = myCourtBookingSnapshots.size() - 1; i >= 0; i--) {
+                        DataSnapshot b = myCourtBookingSnapshots.get(i);
+                        if ("PENDING".equalsIgnoreCase(b.child("status").getValue(String.class))) {
+                            selectedBooking = b;
+                            break;
+                        }
+                    }
+                }
+                if (selectedBooking == null) {
+                    for (int i = myCourtBookingSnapshots.size() - 1; i >= 0; i--) {
+                        DataSnapshot b = myCourtBookingSnapshots.get(i);
+                        if ("CONFIRMED".equalsIgnoreCase(b.child("status").getValue(String.class))) {
+                            selectedBooking = b;
+                            break;
+                        }
+                    }
+                }
+                if (selectedBooking == null) {
+                    selectedBooking = myCourtBookingSnapshots.get(myCourtBookingSnapshots.size() - 1);
                 }
 
                 displayBooking(selectedBooking);
@@ -181,19 +281,28 @@ public class QuanLyDonActivity extends AppCompatActivity {
         bookingsRef.addValueEventListener(bookingsListener);
     }
 
+    private void refreshBookingListUI() {
+        if (tvOwnerBookingListTitle != null) {
+            tvOwnerBookingListTitle.setText("Danh sách đơn đặt của cụm sân (" + ownerBookingList.size() + " đơn - chạm để chọn):");
+        }
+        if (ownerBookingsAdapter != null) {
+            ownerBookingsAdapter.notifyDataSetChanged();
+        }
+    }
+
     // BỘ LỌC CHẶT CHẼ: Loại bỏ 100% đơn của các sân khác
     private boolean isBookingBelongsToMyCourt(String bookingCourtName, String bookingActualCourtId) {
         if (myCourtName == null && myCourtId == null) {
             return false;
         }
 
-        // 1. So sánh theo mã sân (ví dụ: "court_01")
+        // 1. So sánh theo mã sân
         if (myCourtId != null && bookingActualCourtId != null &&
                 myCourtId.trim().equalsIgnoreCase(bookingActualCourtId.trim())) {
             return true;
         }
 
-        // 2. So sánh theo tên sân (ví dụ: "Sân Cầu Lông ĐH Công Nghiệp")
+        // 2. So sánh theo tên sân
         if (myCourtName != null && bookingCourtName != null) {
             String myName = myCourtName.trim().toLowerCase();
             String bookingName = bookingCourtName.trim().toLowerCase();
@@ -208,12 +317,20 @@ public class QuanLyDonActivity extends AppCompatActivity {
 
     private void displayBooking(DataSnapshot item) {
         activeBookingId = item.getKey();
+        activeBookingSnapshot = item;
+
         String cName = item.child("courtId").getValue(String.class);
         String email = item.child("userEmail").getValue(String.class);
+        String date = item.child("date").getValue(String.class);
         String st = item.child("status").getValue(String.class);
+        String rejectReason = item.child("rejectReason").getValue(String.class);
         if (st == null) st = "PENDING";
 
-        StringBuilder timeInfo = new StringBuilder("Khách đặt: " + (email != null ? email : "Chưa rõ"));
+        StringBuilder timeInfo = new StringBuilder("Mã đơn: #" + shortId(activeBookingId));
+        timeInfo.append("\nKhách đặt: ").append(email != null ? email : "Chưa rõ");
+        if (date != null && !date.isEmpty()) {
+            timeInfo.append("\nNgày chơi: ").append(date);
+        }
         DataSnapshot slotsSnap = item.child("bookedSlots");
         if (slotsSnap.exists()) {
             timeInfo.append("\nKhung giờ: ");
@@ -225,109 +342,168 @@ public class QuanLyDonActivity extends AppCompatActivity {
                 }
             }
         }
+        if ("REJECTED".equalsIgnoreCase(st) && rejectReason != null && !rejectReason.trim().isEmpty()) {
+            timeInfo.append("\nLý do từ chối: ").append(rejectReason.trim());
+        }
 
         if (tvCourtName != null) tvCourtName.setText(cName != null ? cName : myCourtName);
         if (tvBookingInfo != null) tvBookingInfo.setText(timeInfo.toString().trim());
 
         if ("PENDING".equalsIgnoreCase(st)) {
-            if (tvStatus != null) {
-                tvStatus.setText("CHỜ CHỦ SÂN DUYỆT");
-                tvStatus.setTextColor(Color.parseColor("#B45309"));
-                tvStatus.setBackgroundColor(Color.parseColor("#FEF3C7"));
-            }
-            if (btnDuyetDon != null) {
-                btnDuyetDon.setEnabled(true);
-                btnDuyetDon.setAlpha(1.0f);
-                btnDuyetDon.setText("XÁC NHẬN DUYỆT ĐƠN NÀY");
-                btnDuyetDon.setOnClickListener(v -> {
-                    bookingsRef.child(activeBookingId).child("status").setValue("CONFIRMED");
-                    Toast.makeText(QuanLyDonActivity.this, "Đã xác nhận duyệt đơn!", Toast.LENGTH_SHORT).show();
-                });
-            }
-            if (btnHoanThanh != null) {
-                btnHoanThanh.setEnabled(false);
-                btnHoanThanh.setAlpha(0.4f);
-            }
+            setStatusBadge("CHỜ CHỦ SÂN DUYỆT", "#B45309", "#FEF3C7");
+            setActionButton(btnDuyetDon, true, "XÁC NHẬN DUYỆT", v -> {
+                bookingsRef.child(activeBookingId).child("status").setValue("CONFIRMED");
+                Toast.makeText(QuanLyDonActivity.this, "Đã xác nhận duyệt đơn!", Toast.LENGTH_SHORT).show();
+            });
+            setActionButton(btnTuChoi, true, "TỪ CHỐI ĐƠN", v -> showRejectReasonDialog(item));
+            setActionButton(btnHoanThanh, false, "XÁC NHẬN HOÀN THÀNH CA CHƠI", null);
+
         } else if ("CONFIRMED".equalsIgnoreCase(st)) {
-            if (tvStatus != null) {
-                tvStatus.setText("ĐÃ XÁC NHẬN (ĐANG HOẠT ĐỘNG)");
-                tvStatus.setTextColor(Color.parseColor("#16A34A"));
-                tvStatus.setBackgroundColor(Color.parseColor("#DCFCE7"));
-            }
-            if (btnDuyetDon != null) {
-                btnDuyetDon.setEnabled(false);
-                btnDuyetDon.setAlpha(0.5f);
-                btnDuyetDon.setText("ĐÃ XÁC NHẬN DUYỆT");
-            }
-            if (btnHoanThanh != null) {
-                btnHoanThanh.setEnabled(true);
-                btnHoanThanh.setAlpha(1.0f);
-                btnHoanThanh.setText("XÁC NHẬN HOÀN THÀNH CA CHƠI");
-                btnHoanThanh.setOnClickListener(v -> {
-                    bookingsRef.child(activeBookingId).child("status").setValue("COMPLETED");
-                    Toast.makeText(QuanLyDonActivity.this, "🎉 Đã hoàn thành ca chơi!", Toast.LENGTH_SHORT).show();
-                });
-            }
+            setStatusBadge("ĐÃ XÁC NHẬN (ĐANG HOẠT ĐỘNG)", "#15803D", "#DCFCE7");
+            setActionButton(btnDuyetDon, false, "ĐÃ DUYỆT", null);
+            setActionButton(btnTuChoi, true, "TỪ CHỐI ĐƠN", v -> showRejectReasonDialog(item));
+            setActionButton(btnHoanThanh, true, "XÁC NHẬN HOÀN THÀNH CA CHƠI", v -> {
+                bookingsRef.child(activeBookingId).child("status").setValue("COMPLETED");
+                Toast.makeText(QuanLyDonActivity.this, "🎉 Đã hoàn thành ca chơi!", Toast.LENGTH_SHORT).show();
+            });
+
         } else if ("COMPLETED".equalsIgnoreCase(st)) {
-            if (tvStatus != null) {
-                tvStatus.setText("ĐÃ HOÀN THÀNH CA CHƠI");
-                tvStatus.setTextColor(Color.parseColor("#0284C7"));
-                tvStatus.setBackgroundColor(Color.parseColor("#E0F2FE"));
-            }
-            if (btnDuyetDon != null) {
-                btnDuyetDon.setEnabled(false);
-                btnDuyetDon.setAlpha(0.4f);
-                btnDuyetDon.setText("ĐÃ DUYỆT ĐƠN");
-            }
-            if (btnHoanThanh != null) {
-                btnHoanThanh.setEnabled(false);
-                btnHoanThanh.setAlpha(0.4f);
-                btnHoanThanh.setText("ĐÃ HOÀN THÀNH");
-            }
+            setStatusBadge("ĐÃ HOÀN THÀNH CA CHƠI", "#0369A1", "#E0F2FE");
+            setActionButton(btnDuyetDon, false, "ĐÃ DUYỆT", null);
+            setActionButton(btnTuChoi, false, "TỪ CHỐI ĐƠN", null);
+            setActionButton(btnHoanThanh, false, "ĐÃ HOÀN THÀNH", null);
+
+        } else if ("REJECTED".equalsIgnoreCase(st)) {
+            setStatusBadge("ĐÃ TỪ CHỐI ĐƠN", "#DC2626", "#FEE2E2");
+            setActionButton(btnDuyetDon, false, "ĐÃ TỪ CHỐI", null);
+            setActionButton(btnTuChoi, false, "ĐÃ TỪ CHỐI", null);
+            setActionButton(btnHoanThanh, false, "XÁC NHẬN HOÀN THÀNH CA CHƠI", null);
+
         } else if ("CANCELLED".equalsIgnoreCase(st)) {
-            if (tvStatus != null) {
-                tvStatus.setText("ĐƠN ĐÃ BỊ HỦY");
-                tvStatus.setTextColor(Color.parseColor("#EF4444"));
-                tvStatus.setBackgroundColor(Color.parseColor("#FEE2E2"));
-            }
-            if (btnDuyetDon != null) {
-                btnDuyetDon.setEnabled(false);
-                btnDuyetDon.setAlpha(0.4f);
-            }
-            if (btnHoanThanh != null) {
-                btnHoanThanh.setEnabled(false);
-                btnHoanThanh.setAlpha(0.4f);
-            }
+            setStatusBadge("ĐƠN ĐÃ BỊ HỦY", "#DC2626", "#FEE2E2");
+            setActionButton(btnDuyetDon, false, "ĐÃ HỦY", null);
+            setActionButton(btnTuChoi, false, "TỪ CHỐI ĐƠN", null);
+            setActionButton(btnHoanThanh, false, "XÁC NHẬN HOÀN THÀNH CA CHƠI", null);
         }
+    }
+
+    private void showRejectReasonDialog(DataSnapshot bookingSnapshot) {
+        if (bookingSnapshot == null || bookingSnapshot.getKey() == null) return;
+
+        final EditText edtReason = new EditText(this);
+        edtReason.setHint("Nhập lý do từ chối (VD: Sân bảo trì, chưa nhận cọc...)");
+        edtReason.setTextColor(Color.parseColor("#0F172A"));
+        edtReason.setHintTextColor(Color.parseColor("#64748B"));
+        edtReason.setBackgroundResource(R.drawable.bg_input_field);
+        int pad = (int) (14 * getResources().getDisplayMetrics().density);
+        edtReason.setPadding(pad, pad, pad, pad);
+
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int margin = (int) (20 * getResources().getDisplayMetrics().density);
+        container.setPadding(margin, pad, margin, 0);
+        container.addView(edtReason);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Từ chối đơn đặt sân")
+                .setMessage("Vui lòng nhập lý do từ chối. Các khung giờ của đơn này sẽ được giải phóng về trạng thái Còn trống.")
+                .setView(container)
+                .setPositiveButton("Xác nhận từ chối", (dialog, which) -> {
+                    String reason = edtReason.getText().toString().trim();
+                    if (reason.isEmpty()) {
+                        Toast.makeText(QuanLyDonActivity.this,
+                                "Vui lòng nhập lý do từ chối đơn!",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    rejectBookingAndReleaseSlots(bookingSnapshot, reason);
+                })
+                .setNegativeButton("Hủy", null)
+                .show();
+    }
+
+    private void rejectBookingAndReleaseSlots(DataSnapshot bookingSnapshot, String reason) {
+        String bookingKey = bookingSnapshot.getKey();
+        if (bookingKey == null) return;
+
+        Map<String, Object> updateMap = new HashMap<>();
+        updateMap.put("status", "REJECTED");
+        updateMap.put("rejectReason", reason);
+        updateMap.put("rejectedAt", System.currentTimeMillis());
+
+        bookingsRef.child(bookingKey).updateChildren(updateMap)
+                .addOnSuccessListener(aVoid -> {
+                    // Giải phóng khung giờ về AVAILABLE trên đúng path:
+                    // timeSlots/{courtId}/{subCourt}/{date}/{slotId}
+                    String targetCourtId = bookingSnapshot.child("actualCourtId").getValue(String.class);
+                    if (targetCourtId == null || targetCourtId.trim().isEmpty()) {
+                        targetCourtId = myCourtId;
+                    }
+                    String subCourt = bookingSnapshot.child("subCourt").getValue(String.class);
+                    String bookingDate = bookingSnapshot.child("date").getValue(String.class);
+                    DataSnapshot slotsSnap = bookingSnapshot.child("bookedSlots");
+
+                    if (targetCourtId != null && !targetCourtId.isEmpty()
+                            && subCourt != null && !subCourt.isEmpty()
+                            && bookingDate != null && !bookingDate.isEmpty()
+                            && slotsSnap.exists()) {
+                        for (DataSnapshot s : slotsSnap.getChildren()) {
+                            String sId = s.child("_id").getValue(String.class);
+                            if (sId == null) sId = s.child("slotId").getValue(String.class);
+                            if (sId == null) sId = s.getKey();
+
+                            if (sId != null && !sId.isEmpty()) {
+                                timeSlotsRootRef.child(targetCourtId)
+                                        .child(subCourt)
+                                        .child(bookingDate)
+                                        .child(sId)
+                                        .child("status")
+                                        .setValue("AVAILABLE");
+                            }
+                        }
+                    }
+
+                    Toast.makeText(QuanLyDonActivity.this,
+                            "Đã từ chối đơn và giải phóng khung giờ về Còn trống!",
+                            Toast.LENGTH_LONG).show();
+                })
+                .addOnFailureListener(e -> Toast.makeText(QuanLyDonActivity.this,
+                        "Lỗi từ chối đơn: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+    }
+
+    private void setStatusBadge(String text, String textHex, String bgHex) {
+        if (tvStatus != null) {
+            tvStatus.setText(text);
+            tvStatus.setTextColor(Color.parseColor(textHex));
+            tvStatus.setBackgroundColor(Color.parseColor(bgHex));
+        }
+    }
+
+    private void setActionButton(MaterialButton btn, boolean enabled, String text, View.OnClickListener listener) {
+        if (btn == null) return;
+        btn.setEnabled(enabled);
+        btn.setAlpha(enabled ? 1.0f : 0.4f);
+        btn.setText(text);
+        btn.setOnClickListener(listener);
     }
 
     private void showNoCourtConfiguredState() {
         activeBookingId = null;
-        if (tvCourtName != null) {
-            tvCourtName.setText("Chưa thiết lập sân");
-        }
+        activeBookingSnapshot = null;
+        if (tvCourtName != null) tvCourtName.setText("Chưa thiết lập sân");
         if (tvBookingInfo != null) {
-            tvBookingInfo.setText("Tài khoản chủ sân chưa gắn sân nào. Vui lòng vào Quản lý sân & Bảng giá để thiết lập sân của bạn.");
+            tvBookingInfo.setText("Tài khoản chủ sân chưa gắn sân nào. Vui lòng vào Quản lý sân & Bảng giá để chọn sân có sẵn.");
         }
-        if (tvStatus != null) {
-            tvStatus.setText("CHƯA THIẾT LẬP SÂN");
-            tvStatus.setBackgroundColor(Color.parseColor("#FEF3C7"));
-            tvStatus.setTextColor(Color.parseColor("#B45309"));
-        }
-        if (btnDuyetDon != null) {
-            btnDuyetDon.setEnabled(false);
-            btnDuyetDon.setAlpha(0.4f);
-            btnDuyetDon.setText("DUYỆT ĐƠN NÀY");
-        }
-        if (btnHoanThanh != null) {
-            btnHoanThanh.setEnabled(false);
-            btnHoanThanh.setAlpha(0.4f);
-            btnHoanThanh.setText("XÁC NHẬN HOÀN THÀNH CA CHƠI");
-        }
+        setStatusBadge("CHƯA THIẾT LẬP SÂN", "#B45309", "#FEF3C7");
+        setActionButton(btnDuyetDon, false, "XÁC NHẬN DUYỆT", null);
+        setActionButton(btnTuChoi, false, "TỪ CHỐI ĐƠN", null);
+        setActionButton(btnHoanThanh, false, "XÁC NHẬN HOÀN THÀNH CA CHƠI", null);
     }
 
     private void showEmptyBookingState() {
         activeBookingId = null;
+        activeBookingSnapshot = null;
         if (tvCourtName != null) {
             String displayName = (myCourtName != null && !myCourtName.isEmpty())
                     ? myCourtName
@@ -337,21 +513,10 @@ public class QuanLyDonActivity extends AppCompatActivity {
         if (tvBookingInfo != null) {
             tvBookingInfo.setText("Hiện tại cụm sân của bạn chưa có đơn đặt nào cần duyệt.");
         }
-        if (tvStatus != null) {
-            tvStatus.setText("KHÔNG CÓ ĐƠN CHỜ");
-            tvStatus.setBackgroundColor(Color.parseColor("#F1F5F9"));
-            tvStatus.setTextColor(Color.parseColor("#64748B"));
-        }
-        if (btnDuyetDon != null) {
-            btnDuyetDon.setEnabled(false);
-            btnDuyetDon.setAlpha(0.4f);
-            btnDuyetDon.setText("DUYỆT ĐƠN NÀY");
-        }
-        if (btnHoanThanh != null) {
-            btnHoanThanh.setEnabled(false);
-            btnHoanThanh.setAlpha(0.4f);
-            btnHoanThanh.setText("XÁC NHẬN HOÀN THÀNH CA CHƠI");
-        }
+        setStatusBadge("KHÔNG CÓ ĐƠN CHỜ", "#64748B", "#F1F5F9");
+        setActionButton(btnDuyetDon, false, "XÁC NHẬN DUYỆT", null);
+        setActionButton(btnTuChoi, false, "TỪ CHỐI ĐƠN", null);
+        setActionButton(btnHoanThanh, false, "XÁC NHẬN HOÀN THÀNH CA CHƠI", null);
     }
 
     @Override

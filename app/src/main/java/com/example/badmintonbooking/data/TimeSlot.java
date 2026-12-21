@@ -9,7 +9,11 @@ public class TimeSlot {
     private double price;
     private String status;
 
-    // 1. BẮT BUỘC: Constructor rỗng cho Firebase (Giải quyết triệt để lỗi Toast)
+    // 1. BẮT BUỘC: Constructor không tham số cho Firebase Realtime Database & Transaction
+    public TimeSlot() {
+    }
+
+    // Constructor giữ tương thích cũ
     public TimeSlot(String slotId, String cId, String date, String part, String[] parts, double price, String available) {
     }
 

@@ -45,17 +45,15 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:34.18.0"))
 
     implementation("com.google.firebase:firebase-analytics")
-    implementation ("com.google.firebase:firebase-auth") // Authentication
-    implementation ("com.google.firebase:firebase-database") // Realtime Database
-    implementation ("com.google.firebase:firebase-storage") // Cloud Storage
-    implementation ("com.google.firebase:firebase-messaging") // FCM
-    implementation ("com.google.firebase:firebase-messaging")
+    implementation("com.google.firebase:firebase-auth") // Authentication
+    implementation("com.google.firebase:firebase-database") // Realtime Database
+    implementation("com.google.firebase:firebase-storage") // Cloud Storage
+    implementation("com.google.firebase:firebase-messaging") // FCM
     //room database
     implementation("androidx.room:room-runtime:2.6.1")
     annotationProcessor("androidx.room:room-compiler:2.6.1")
     //map
     implementation("com.google.android.gms:play-services-maps:19.2.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
-    implementation("com.google.android.material:material:1.13.0")
 
 }

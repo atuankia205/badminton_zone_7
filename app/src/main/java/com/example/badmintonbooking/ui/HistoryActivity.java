@@ -112,7 +112,7 @@ public class HistoryActivity extends AppCompatActivity {
                     displayedBookingList.add(booking);
                 }
             } else if ("CANCELLED".equalsIgnoreCase(filter)) {
-                if ("CANCELLED".equalsIgnoreCase(st)) {
+                if ("CANCELLED".equalsIgnoreCase(st) || "REJECTED".equalsIgnoreCase(st)) {
                     displayedBookingList.add(booking);
                 }
             }

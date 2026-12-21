@@ -72,10 +72,21 @@ public class TimeSlotAdapter extends RecyclerView.Adapter<TimeSlotAdapter.TimeSl
             return;
         }
 
-        // 2. NẾU CHƯA QUA GIỜ -> HIỂN THỊ THEO TRẠNG THÁI BOOKED / SELECTED / AVAILABLE
+        // 2. NẾU CHƯA QUA GIỜ -> HIỂN THỊ THEO TRẠNG THÁI LOCKED / BOOKED / SELECTED / AVAILABLE
         holder.itemView.setEnabled(true);
 
-        switch (status) {
+        switch (status.toUpperCase(Locale.ROOT)) {
+            case "LOCKED":
+                holder.cardView.setCardBackgroundColor(Color.parseColor("#FEE2E2"));
+                holder.cardView.setStrokeColor(Color.parseColor("#EF4444"));
+                holder.cardView.setStrokeWidth(2);
+                holder.tvTime.setTextColor(Color.parseColor("#991B1B"));
+                holder.tvStatus.setText("Đã khóa");
+                holder.tvStatus.setTextColor(Color.parseColor("#DC2626"));
+                holder.itemView.setEnabled(false);
+                holder.itemView.setOnClickListener(null);
+                return;
+
             case "BOOKED":
             case "HELD":
                 holder.cardView.setCardBackgroundColor(Color.parseColor("#F1F5F9"));
@@ -84,10 +95,11 @@ public class TimeSlotAdapter extends RecyclerView.Adapter<TimeSlotAdapter.TimeSl
                 holder.tvStatus.setText("Đã đặt");
                 holder.tvStatus.setTextColor(Color.parseColor("#94A3B8"));
                 holder.itemView.setEnabled(false);
-                break;
+                holder.itemView.setOnClickListener(null);
+                return;
 
             case "SELECTED":
-                holder.cardView.setCardBackgroundColor(Color.parseColor("#059669"));
+                holder.cardView.setCardBackgroundColor(Color.parseColor("#15803D"));
                 holder.cardView.setStrokeWidth(0);
                 holder.tvTime.setTextColor(Color.parseColor("#FFFFFF"));
                 holder.tvStatus.setText("Đang chọn");
@@ -98,21 +110,23 @@ public class TimeSlotAdapter extends RecyclerView.Adapter<TimeSlotAdapter.TimeSl
             case "AVAILABLE":
             default:
                 holder.cardView.setCardBackgroundColor(Color.parseColor("#DCFCE7"));
-                holder.cardView.setStrokeColor(Color.parseColor("#16A34A"));
+                holder.cardView.setStrokeColor(Color.parseColor("#15803D"));
                 holder.cardView.setStrokeWidth(2);
                 holder.tvTime.setTextColor(Color.parseColor("#0F172A"));
                 holder.tvStatus.setText("Còn trống");
-                holder.tvStatus.setTextColor(Color.parseColor("#16A34A"));
+                holder.tvStatus.setTextColor(Color.parseColor("#15803D"));
                 holder.itemView.setEnabled(true);
                 break;
         }
 
         holder.itemView.setOnClickListener(v -> {
             String currentSt = slot.getStatus() != null ? slot.getStatus() : "AVAILABLE";
-            if ("AVAILABLE".equals(currentSt)) {
+            if ("AVAILABLE".equalsIgnoreCase(currentSt)) {
                 slot.setStatus("SELECTED");
-            } else if ("SELECTED".equals(currentSt)) {
+            } else if ("SELECTED".equalsIgnoreCase(currentSt)) {
                 slot.setStatus("AVAILABLE");
+            } else {
+                return;
             }
             notifyItemChanged(position);
             if (listener != null) {

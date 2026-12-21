@@ -73,11 +73,12 @@
                         android:src="@drawable/sodosantest" />
 
                     <TextView
+                        android:id="@+id/tvCourtLayoutCaption"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center"
                         android:padding="6dp"
-                        android:text="🔍 Sơ đồ bố trí 18 sân thi đấu"
+                        android:text="🔍 Sơ đồ bố trí sân thi đấu"
                         android:textColor="#64748B"
                         android:textSize="12sp" />
                 </LinearLayout>

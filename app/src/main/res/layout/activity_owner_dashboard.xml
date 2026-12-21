@@ -4,21 +4,23 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/screen_background">
+    android:background="@color/bg_screen">
 
-    <!-- Header / App Bar -->
+    <!-- Header / App Bar màu xanh lá chủ đạo -->
     <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/headerLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/surface_card"
-        app:elevation="@dimen/elevation_light">
+        android:background="@color/brand_primary"
+        app:elevation="4dp">
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
+            android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="@dimen/screen_padding_horizontal">
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="14dp">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -30,25 +32,28 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Xin chào, Chủ sân!"
-                    android:textAppearance="@style/TextAppearance.Badminton.Caption"
-                    android:textColor="@color/text_caption" />
+                    android:textColor="#D1FAE5"
+                    android:textSize="13sp" />
 
                 <TextView
                     android:id="@+id/tv_business_name"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Cầu Lông Thành Công"
-                    android:textAppearance="@style/TextAppearance.Badminton.H2"
-                    android:textColor="@color/court_dark_accent" />
+                    android:layout_marginTop="2dp"
+                    android:text="Đang tải..."
+                    android:textColor="@color/text_on_primary"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <ImageView
                 android:id="@+id/iv_notifications"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="4dp"
                 android:src="@android:drawable/ic_popup_reminder"
-                app:tint="@color/text_heading" />
+                app:tint="@color/text_on_primary" />
         </LinearLayout>
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -56,6 +61,8 @@
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingBottom="24dp"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
         <LinearLayout
@@ -69,25 +76,26 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/spacing_small"
-                android:text="Tổng quan hôm nay"
-                android:textAppearance="@style/TextAppearance.Badminton.H2" />
+                android:text="Tổng quan cụm sân"
+                android:textAppearance="@style/TextAppearance.Badminton.H2"
+                android:textColor="@color/text_primary" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/spacing_large"
+                android:layout_marginBottom="20dp"
                 android:orientation="horizontal">
 
                 <!-- Card Số đơn -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="@dimen/spacing_small"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    app:cardBackgroundColor="@color/surface_card"
-                    app:cardCornerRadius="@dimen/radius_card"
-                    app:cardElevation="@dimen/elevation_none"
-                    app:strokeColor="@color/border_light"
+                    app:cardBackgroundColor="@color/bg_surface"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="@color/border_subtle"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
@@ -95,22 +103,24 @@
                         android:layout_height="wrap_content"
                         android:gravity="center"
                         android:orientation="vertical"
-                        android:padding="@dimen/spacing_medium">
+                        android:padding="14dp">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Số đơn đặt"
-                            android:textAppearance="@style/TextAppearance.Badminton.Caption" />
+                            android:text="Tổng đơn đặt"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
 
                         <TextView
                             android:id="@+id/tv_total_bookings"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="12"
-                            android:textAppearance="@style/TextAppearance.Badminton.H1"
-                            android:textColor="@color/court_green_primary" />
+                            android:text="0"
+                            android:textColor="@color/brand_primary"
+                            android:textSize="22sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -118,12 +128,12 @@
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/spacing_small"
+                    android:layout_marginStart="6dp"
                     android:layout_weight="1"
-                    app:cardBackgroundColor="@color/surface_card"
-                    app:cardCornerRadius="@dimen/radius_card"
-                    app:cardElevation="@dimen/elevation_none"
-                    app:strokeColor="@color/border_light"
+                    app:cardBackgroundColor="@color/bg_surface"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="@color/border_subtle"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
@@ -131,153 +141,255 @@
                         android:layout_height="wrap_content"
                         android:gravity="center"
                         android:orientation="vertical"
-                        android:padding="@dimen/spacing_medium">
+                        android:padding="14dp">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Doanh thu tạm tính"
-                            android:textAppearance="@style/TextAppearance.Badminton.Caption" />
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
 
                         <TextView
                             android:id="@+id/tv_total_revenue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="1.450K"
-                            android:textAppearance="@style/TextAppearance.Badminton.H1"
-                            android:textColor="@color/urgency_hot" />
+                            android:text="0đ"
+                            android:textColor="@color/status_warning_text"
+                            android:textSize="20sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
-            <!-- Phân hệ 2: Thao tác nhanh (Quick Actions) -->
+            <!-- Phân hệ 2: Thao tác nhanh (2x2 Grid rõ ràng, dễ bấm) -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/spacing_small"
-                android:text="Thao tác"
-                android:textAppearance="@style/TextAppearance.Badminton.H2" />
+                android:layout_marginBottom="10dp"
+                android:text="Quản lý nhanh"
+                android:textAppearance="@style/TextAppearance.Badminton.H2"
+                android:textColor="@color/text_primary" />
 
+            <!-- Hàng 1: Quản lý sân & Khóa/mở khung giờ -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/spacing_large"
-                android:orientation="horizontal"
-                android:weightSum="3">
+                android:layout_marginBottom="10dp"
+                android:orientation="horizontal">
 
-                <!-- Nút Thêm Sân -->
-                <LinearLayout
-                    android:id="@+id/btn_action_add_court"
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:background="?attr/selectableItemBackground"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:orientation="vertical">
+                    app:cardBackgroundColor="@color/bg_surface"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="@color/border_subtle"
+                    app:strokeWidth="1dp">
 
-                    <ImageView
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_circle_light_green"
-                        android:padding="12dp"
-                        android:src="@android:drawable/ic_input_add"
-                        app:tint="@color/court_green_primary" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:id="@+id/btn_action_add_court"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="Quản lý sân"
-                        android:textAppearance="@style/TextAppearance.Badminton.Caption"
-                        android:textColor="@color/text_heading" />
-                </LinearLayout>
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:padding="14dp">
 
-                <!-- Nút Quản lý Lịch -->
-                <LinearLayout
-                    android:id="@+id/btn_action_manage_schedule"
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:background="@drawable/bg_circle_light_green"
+                            android:padding="10dp"
+                            android:src="@android:drawable/ic_menu_manage"
+                            app:tint="@color/brand_primary" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="Quản lý sân &amp; giá"
+                            android:textColor="@color/text_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
                     android:layout_weight="1"
-                    android:background="?attr/selectableItemBackground"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:orientation="vertical">
+                    app:cardBackgroundColor="@color/bg_surface"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="@color/border_subtle"
+                    app:strokeWidth="1dp">
 
-                    <ImageView
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_circle_light_green"
-                        android:padding="12dp"
-                        android:src="@android:drawable/ic_menu_today"
-                        app:tint="@color/court_green_primary" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:id="@+id/btn_action_manage_schedule"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="Lịch trống"
-                        android:textAppearance="@style/TextAppearance.Badminton.Caption"
-                        android:textColor="@color/text_heading" />
-                </LinearLayout>
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:padding="14dp">
 
-                <!-- Nút Quét QR (Check-in) -->
-                <LinearLayout
-                    android:id="@+id/btn_action_scan_qr"
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:background="@drawable/bg_circle_light_green"
+                            android:padding="10dp"
+                            android:src="@android:drawable/ic_menu_today"
+                            app:tint="@color/brand_primary" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="Khóa / Mở giờ"
+                            android:textColor="@color/text_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+
+            <!-- Hàng 2: Duyệt đơn đặt & Xem giao diện Người chơi -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="20dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:background="?attr/selectableItemBackground"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:orientation="vertical">
+                    app:cardBackgroundColor="@color/bg_surface"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="@color/border_subtle"
+                    app:strokeWidth="1dp">
 
-                    <ImageView
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_circle_light_green"
-                        android:padding="12dp"
-                        android:src="@android:drawable/ic_menu_camera"
-                        app:tint="@color/court_green_primary" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:id="@+id/btn_action_manage_bookings"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="Check-in QR"
-                        android:textAppearance="@style/TextAppearance.Badminton.Caption"
-                        android:textColor="@color/text_heading" />
-                </LinearLayout>
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:background="@drawable/bg_circle_light_green"
+                            android:padding="10dp"
+                            android:src="@android:drawable/ic_menu_agenda"
+                            app:tint="@color/brand_primary" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="Duyệt đơn đặt"
+                            android:textColor="@color/text_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    app:cardBackgroundColor="@color/bg_surface"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="@color/border_subtle"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:id="@+id/btn_action_scan_qr"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <ImageView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:background="@drawable/bg_circle_light_green"
+                            android:padding="10dp"
+                            android:src="@android:drawable/ic_menu_compass"
+                            app:tint="@color/brand_primary" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="Xem như Người chơi"
+                            android:textColor="@color/text_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
             <!-- Phân hệ 3: Lịch đặt sắp diễn ra -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_small"
                 android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:layout_marginBottom="@dimen/spacing_small">
+                android:orientation="horizontal">
 
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Lịch đặt sắp tới"
-                    android:textAppearance="@style/TextAppearance.Badminton.H2" />
+                    android:text="Đơn đặt gần đây"
+                    android:textAppearance="@style/TextAppearance.Badminton.H2"
+                    android:textColor="@color/text_primary" />
 
                 <TextView
                     android:id="@+id/tv_view_all_bookings"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Xem tất cả"
-                    android:textAppearance="@style/TextAppearance.Badminton.Caption"
-                    android:textColor="@color/court_green_primary"
+                    android:padding="4dp"
+                    android:text="Quản lý đơn ›"
+                    android:textColor="@color/brand_primary"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_empty_bookings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@color/bg_surface"
+                android:gravity="center"
+                android:padding="20dp"
+                android:text="Chưa có đơn đặt sân nào cho cụm sân của bạn."
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp"
+                android:visibility="gone" />
 
             <!-- Danh sách đơn đặt sân sẽ đổ vào đây -->
             <androidx.recyclerview.widget.RecyclerView
@@ -285,6 +397,20 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:nestedScrollingEnabled="false" />
+
+            <!-- Nút Đăng xuất tránh kẹt màn hình khi demo -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_owner_logout"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="20dp"
+                android:text="Đăng xuất"
+                android:textAllCaps="false"
+                android:textColor="@color/text_on_primary"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/status_error"
+                app:cornerRadius="12dp" />
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

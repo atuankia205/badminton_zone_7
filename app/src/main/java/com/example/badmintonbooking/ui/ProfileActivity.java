@@ -16,6 +16,8 @@ import androidx.core.content.ContextCompat;
 
 import com.example.badmintonbooking.R;
 import com.example.badmintonbooking.ui.owner.ManageCourtsActivity;
+import com.example.badmintonbooking.ui.owner.ManageTimeSlotsActivity;
+import com.example.badmintonbooking.ui.owner.OwnerDashboardActivity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
@@ -72,6 +74,19 @@ public class ProfileActivity extends AppCompatActivity {
                 }
                 startActivity(intent);
             });
+        }
+
+        MaterialCardView cardQuanLyKhungGio = findViewById(R.id.cardQuanLyKhungGio);
+        MaterialCardView cardOwnerDashboard = findViewById(R.id.cardOwnerDashboard);
+
+        if (cardQuanLyKhungGio != null) {
+            cardQuanLyKhungGio.setOnClickListener(v ->
+                    startActivity(new Intent(ProfileActivity.this, ManageTimeSlotsActivity.class)));
+        }
+
+        if (cardOwnerDashboard != null) {
+            cardOwnerDashboard.setOnClickListener(v ->
+                    startActivity(new Intent(ProfileActivity.this, OwnerDashboardActivity.class)));
         }
 
         if (cardKiemDuyetBai != null) {

@@ -91,13 +91,15 @@ public class MapActivity extends AppCompatActivity {
             return;
         }
 
-        fusedLocationClient.getLastLocation().addOnSuccessListener(this, location -> {
-            if (location != null) {
-                currentLat = location.getLatitude();
-                currentLng = location.getLongitude();
-            }
-            updateMapWithCourts(currentLat, currentLng);
-        });
+        fusedLocationClient.getLastLocation()
+                .addOnSuccessListener(this, location -> {
+                    if (location != null) {
+                        currentLat = location.getLatitude();
+                        currentLng = location.getLongitude();
+                    }
+                    updateMapWithCourts(currentLat, currentLng);
+                })
+                .addOnFailureListener(this, e -> updateMapWithCourts(currentLat, currentLng));
     }
 
     @Override
@@ -139,40 +141,67 @@ public class MapActivity extends AppCompatActivity {
                 "<script>" +
                 "  var map;" +
                 "  var markersLayer;" +
-                // TỌA ĐỘ CỐ ĐỊNH CHUẨN TẠI KHU VỰC HÀ NỘI (ĐH CÔNG NGHIỆP HÀ NỘI / LAI XÁ)
+                // TỌA ĐỘ MẶC ĐỊNH FALLBACK (ĐH CÔNG NGHIỆP HÀ NỘI / LAI XÁ) KHI CHƯA CÓ GPS
                 "  var userLat = 21.0538;" +
                 "  var userLng = 105.7354;" +
+                "" +
+                "  var courts = [" +
+                "    { id: 'court_01', name: 'Sân Cầu Lông TTBC Lai Xá', lat: 21.0560, lng: 105.7280, price: '80.000đ / giờ', pVal: 80000 }," +
+                "    { id: 'court_02', name: 'Sân Cầu Lông ĐH Công Nghiệp', lat: 21.0538, lng: 105.7354, price: '80.000đ / giờ', pVal: 70000 }," +
+                "    { id: 'court_03', name: 'Sân Cầu Lông Tây Tựu', lat: 21.0610, lng: 105.7250, price: '80.000đ / giờ', pVal: 80000 }," +
+                "    { id: 'court_04', name: 'Sân Cầu Lông Phúc Diễn', lat: 21.0470, lng: 105.7500, price: '85.000đ / giờ', pVal: 85000 }," +
+                "    { id: 'court_05', name: 'Sân Cầu Lông Thành Công', lat: 21.0510, lng: 105.7420, price: '80.000đ / giờ', pVal: 80000 }," +
+                "    { id: 'court_06', name: 'Sân Cầu Lông Star Arena', lat: 21.0420, lng: 105.7650, price: '80.000đ / giờ', pVal: 80000 }" +
+                "  ];" +
+                "" +
+                "  function calcDistanceKm(lat1, lon1, lat2, lon2) {" +
+                "    var R = 6371;" +
+                "    var dLat = (lat2 - lat1) * Math.PI / 180;" +
+                "    var dLon = (lon2 - lon1) * Math.PI / 180;" +
+                "    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +" +
+                "      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *" +
+                "      Math.sin(dLon / 2) * Math.sin(dLon / 2);" +
+                "    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));" +
+                "  }" +
+                "" +
+                "  function formatDistance(km) {" +
+                "    if (km < 1) return 'Cách bạn ' + Math.round(km * 1000) + 'm';" +
+                "    return 'Cách bạn ' + km.toFixed(1) + ' km';" +
+                "  }" +
                 "" +
                 "  window.onload = function() {" +
                 "    map = L.map('map', { zoomControl: false }).setView([userLat, userLng], 14);" +
                 "    L.control.zoom({ position: 'bottomleft' }).addTo(map);" +
                 "    L.tileLayer('https://mt1.google.com/vt/lyrs=m&hl=vi&x={x}&y={y}&z={z}', { maxZoom: 20 }).addTo(map);" +
                 "    markersLayer = L.layerGroup().addTo(map);" +
-                "    renderRealCourts();" +
+                "    renderCourtsAroundUser(userLat, userLng);" +
                 "  };" +
                 "" +
-                "  function renderRealCourts() {" +
+                "  function renderCourtsAroundUser(lat, lng) {" +
+                "    if (typeof lat === 'number' && typeof lng === 'number' && isFinite(lat) && isFinite(lng) && (lat !== 0 || lng !== 0)) {" +
+                "      userLat = lat;" +
+                "      userLng = lng;" +
+                "    }" +
+                "    if (!map || !markersLayer) return;" +
+                "    map.setView([userLat, userLng], 14);" +
                 "    markersLayer.clearLayers();" +
                 "" +
-                // Chấm đỏ vị trí hiện tại
+                // Chấm đỏ vị trí GPS hiện tại của người dùng
                 "    L.circleMarker([userLat, userLng], {" +
                 "      radius: 9, color: '#ffffff', weight: 2, fillColor: '#ef4444', fillOpacity: 1.0" +
-                "    }).addTo(markersLayer).bindPopup('<b>📍 Vị trí của bạn (ĐH Công Nghiệp Hà Nội)</b>');" +
+                "    }).addTo(markersLayer).bindPopup('<b>📍 Vị trí hiện tại của bạn</b>');" +
                 "" +
-                // DANH SÁCH CÁC SÂN CẦU LÔNG THỰC TẾ QUANH KHU VỰC HÀ NỘI
-                "    var courts = [" +
-                "      { id: 'court_01', name: 'Sân Cầu Lông TTBC Lai Xá', lat: 21.0560, lng: 105.7280, dist: 'Cách bạn 450m', price: '80.000đ / giờ', pVal: 80000 }," +
-                "      { id: 'court_02', name: 'Sân Cầu Lông ĐH Công Nghiệp', lat: 21.0538, lng: 105.7354, dist: 'Tại khuôn viên trường', price: '80.000đ / giờ', pVal: 70000 }," +
-                "      { id: 'court_03', name: 'Sân Cầu Lông Tây Tựu', lat: 21.0610, lng: 105.7250, dist: 'Cách bạn 1.1km', price: '80.000đ / giờ', pVal: 80000 }," +
-                "      { id: 'court_04', name: 'Sân Cầu Lông Phúc Diễn', lat: 21.0470, lng: 105.7500, dist: 'Cách bạn 1.5km', price: '85.000đ / giờ', pVal: 85000 }," +
-                "      { id: 'court_05', name: 'Sân Cầu Lông Thành Công', lat: 21.0510, lng: 105.7420, dist: 'Cách bạn 800m', price: '80.000đ / giờ', pVal: 80000 }," +
-                "      { id: 'court_06', name: 'Sân Cầu Lông Star Arena', lat: 21.0420, lng: 105.7650, dist: 'Cách bạn 2.3km (Hồ Tùng Mậu)', price: '80.000đ / giờ', pVal: 80000 }" +
-                "    ];" +
+                // Tính khoảng cách GPS thực tế và sắp xếp sân gần nhất lên trước
+                "    var sortedCourts = courts.map(function(c) {" +
+                "      var km = calcDistanceKm(userLat, userLng, c.lat, c.lng);" +
+                "      return { id: c.id, name: c.name, lat: c.lat, lng: c.lng, price: c.price, pVal: c.pVal, km: km };" +
+                "    }).sort(function(a, b) { return a.km - b.km; });" +
                 "" +
-                "    courts.forEach(function(c) {" +
+                "    sortedCourts.forEach(function(c) {" +
+                "      var distLabel = formatDistance(c.km);" +
                 "      var popup = '<div class=\"court-popup\">' +" +
                 "        '<div class=\"court-title\">' + c.name + '</div>' +" +
-                "        '<div class=\"court-dist\">' + c.dist + '</div>' +" +
+                "        '<div class=\"court-dist\">' + distLabel + '</div>' +" +
                 "        '<div class=\"court-price\">' + c.price + '</div>' +" +
                 "        '<button class=\"btn-book\" onclick=\"Android.openCourt(\\'' + c.id + '\\', \\'' + c.name + '\\', ' + c.pVal + ')\">ĐẶT SÂN NGAY</button>' +" +
                 "      '</div>';" +
@@ -180,8 +209,12 @@ public class MapActivity extends AppCompatActivity {
                 "    });" +
                 "  }" +
                 "" +
+                "  function renderRealCourts() {" +
+                "    renderCourtsAroundUser(userLat, userLng);" +
+                "  }" +
+                "" +
                 "  function focusLocation(lat, lng) {" +
-                "    if (map) { map.setView([userLat, userLng], 15); }" +
+                "    renderCourtsAroundUser(lat, lng);" +
                 "  }" +
                 "</script></body></html>";
 

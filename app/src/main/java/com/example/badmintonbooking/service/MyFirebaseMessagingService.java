@@ -14,8 +14,16 @@ import androidx.core.app.NotificationCompat;
 
 import com.example.badmintonbooking.R;
 import com.example.badmintonbooking.ui.MainActivity;
+import com.example.badmintonbooking.viewmodel.BookingViewModel;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
+
+import java.util.HashMap;
+import java.util.Map;
 
 public class MyFirebaseMessagingService extends FirebaseMessagingService {
 
@@ -42,8 +50,38 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
     public void onNewToken(@NonNull String token) {
         super.onNewToken(token);
         Log.d(TAG, "Token mới của thiết bị: " + token);
-        // TODO: Sau này bạn có thể lưu token này lên Firebase Realtime Database của User
-        // để gửi thông báo đích danh đến chính user đó.
+        saveTokenForCurrentUser(token);
+    }
+
+    /**
+     * Lưu FCM token vào nhánh users/{uid}/fcmToken nếu người dùng đang đăng nhập.
+     */
+    public static void saveTokenForCurrentUser(String token) {
+        if (token == null || token.trim().isEmpty()) return;
+
+        FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+        if (currentUser == null) return;
+
+        Map<String, Object> tokenUpdate = new HashMap<>();
+        tokenUpdate.put("fcmToken", token);
+        tokenUpdate.put("fcmTokenUpdatedAt", System.currentTimeMillis());
+
+        FirebaseDatabase.getInstance(BookingViewModel.DATABASE_URL)
+                .getReference("users")
+                .child(currentUser.getUid())
+                .updateChildren(tokenUpdate)
+                .addOnSuccessListener(aVoid -> Log.d(TAG, "Đã lưu FCM token cho user " + currentUser.getUid()))
+                .addOnFailureListener(e -> Log.e(TAG, "Lỗi lưu FCM token lên Firebase", e));
+    }
+
+    /**
+     * Chủ động lấy token FCM hiện tại và đồng bộ vào users/{uid}/fcmToken (gọi sau khi đăng nhập / mở app).
+     */
+    public static void syncCurrentUserFcmToken() {
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) return;
+        FirebaseMessaging.getInstance().getToken()
+                .addOnSuccessListener(MyFirebaseMessagingService::saveTokenForCurrentUser)
+                .addOnFailureListener(e -> Log.e(TAG, "Không lấy được FCM token", e));
     }
 
     // Hàm xây dựng và hiển thị thông báo chuẩn Material Design 3

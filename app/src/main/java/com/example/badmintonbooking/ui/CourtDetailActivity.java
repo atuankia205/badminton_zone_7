@@ -9,16 +9,18 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.badmintonbooking.R;
 import com.example.badmintonbooking.adapter.TimeSlotAdapter;
-import com.example.badmintonbooking.data.Booking;
 import com.example.badmintonbooking.data.TimeSlot;
+import com.example.badmintonbooking.viewmodel.BookingViewModel;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -39,12 +41,23 @@ public class CourtDetailActivity extends AppCompatActivity {
     private RecyclerView rvTimeSlots;
     private TimeSlotAdapter timeSlotAdapter;
     private List<TimeSlot> timeSlotList;
-    private TextView tvTotalPrice, tvDetailCourtName, tvSelectedSubCourt, tvSelectedDate;
+    private TextView tvTotalPrice, tvDetailCourtName, tvSelectedSubCourt, tvSelectedDate, tvCourtLayoutCaption;
     private LinearLayout layoutSubCourts, layoutDates;
+    private MaterialButton btnBookCourt;
     private String courtId, courtName;
     private DatabaseReference mDatabase;
+    private BookingViewModel bookingViewModel;
     private String selectedDate;
     private String selectedSubCourt = "Sân 1";
+
+    // Đồng bộ động từ node courts/{courtId} trên Firebase
+    private int totalSubCourts = 6;
+    private double courtBasePrice = 80000.0;
+    private boolean hasLoadedCourtPrice = false;
+    private final List<String> subCourtNames = new ArrayList<>();
+
+    private DatabaseReference courtInfoRef;
+    private ValueEventListener courtInfoListener;
 
     private DatabaseReference currentSlotsRef;
     private ValueEventListener currentSlotsListener;
@@ -62,7 +75,7 @@ public class CourtDetailActivity extends AppCompatActivity {
         }
     }
 
-    private List<DayItem> weekDays = new ArrayList<>();
+    private final List<DayItem> weekDays = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -86,6 +99,10 @@ public class CourtDetailActivity extends AppCompatActivity {
 
         courtName = getIntent().getStringExtra("COURT_NAME");
         courtId = getIntent().getStringExtra("COURT_ID");
+        double passedPrice = getIntent().getDoubleExtra("COURT_PRICE", 0.0);
+        if (passedPrice > 0) {
+            courtBasePrice = passedPrice;
+        }
         if (courtId == null || courtId.isEmpty()) courtId = "court_02";
         if (courtName == null || courtName.isEmpty()) courtName = "Sân Cầu Lông ĐH Công Nghiệp";
 
@@ -93,17 +110,21 @@ public class CourtDetailActivity extends AppCompatActivity {
         tvTotalPrice = findViewById(R.id.tvTotalPrice);
         rvTimeSlots = findViewById(R.id.rvTimeSlots);
         tvSelectedSubCourt = findViewById(R.id.tvSelectedSubCourt);
+        tvCourtLayoutCaption = findViewById(R.id.tvCourtLayoutCaption);
         layoutSubCourts = findViewById(R.id.layoutSubCourts);
         tvSelectedDate = findViewById(R.id.tvSelectedDate);
         layoutDates = findViewById(R.id.layoutDates);
-        MaterialButton btnBookCourt = findViewById(R.id.btnBookCourt);
+        btnBookCourt = findViewById(R.id.btnBookCourt);
         ImageView ivBack = findViewById(R.id.ivBack);
 
         if (tvDetailCourtName != null) tvDetailCourtName.setText(courtName);
         if (ivBack != null) ivBack.setOnClickListener(v -> finish());
 
-        // 1. Khởi tạo 18 sân con
-        if (layoutSubCourts != null) setupSubCourts();
+        bookingViewModel = new ViewModelProvider(this).get(BookingViewModel.class);
+        mDatabase = FirebaseDatabase.getInstance(BookingViewModel.DATABASE_URL).getReference();
+
+        // 1. Khởi tạo danh sách sân con ban đầu, sau đó tự động cập nhật realtime từ courts/{courtId}
+        rebuildSubCourts(totalSubCourts);
 
         // 2. Khởi tạo 7 ngày trong tuần theo thời gian thực
         selectedDate = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
@@ -115,13 +136,81 @@ public class CourtDetailActivity extends AppCompatActivity {
         timeSlotAdapter = new TimeSlotAdapter(this, timeSlotList, this::calculateTotalPrice);
         rvTimeSlots.setAdapter(timeSlotAdapter);
 
-        // 4. Kết nối Firebase
-        mDatabase = FirebaseDatabase.getInstance("https://badminton-booking-9e3a2-default-rtdb.asia-southeast1.firebasedatabase.app/").getReference();
+        // 4. Lắng nghe realtime totalCourts và price từ node courts/{courtId}
+        loadCourtInfoRealtime();
+
+        // 5. Tải lịch khung giờ realtime trên path chuẩn timeSlots/{courtId}/{subCourt}/{date}
         loadSlotsForCourt(courtId, selectedDate);
 
-        // 5. Nút Đặt sân
+        // 6. Nút Đặt sân (dùng Firebase Transaction chống đặt trùng)
         if (btnBookCourt != null) {
             btnBookCourt.setOnClickListener(v -> processBookingWithTransaction());
+        }
+    }
+
+    private void loadCourtInfoRealtime() {
+        courtInfoRef = mDatabase.child("courts").child(courtId);
+        courtInfoListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!snapshot.exists()) return;
+
+                String dbName = snapshot.child("courtName").getValue(String.class);
+                if (dbName != null && !dbName.trim().isEmpty()) {
+                    courtName = dbName.trim();
+                    if (tvDetailCourtName != null) tvDetailCourtName.setText(courtName);
+                }
+
+                Object countObj = snapshot.child("totalCourts").getValue();
+                if (countObj instanceof Number) {
+                    int dbCount = ((Number) countObj).intValue();
+                    if (dbCount > 0 && dbCount != totalSubCourts) {
+                        totalSubCourts = dbCount;
+                        boolean needReloadSlots = !isValidSubCourt(selectedSubCourt, totalSubCourts);
+                        if (needReloadSlots) {
+                            selectedSubCourt = "Sân 1";
+                        }
+                        rebuildSubCourts(totalSubCourts);
+                        if (needReloadSlots) {
+                            loadSlotsForCourt(courtId, selectedDate);
+                        }
+                    }
+                }
+
+                Object priceObj = snapshot.child("price").getValue();
+                if (priceObj instanceof Number) {
+                    double dbPrice = ((Number) priceObj).doubleValue();
+                    if (dbPrice > 0) {
+                        courtBasePrice = dbPrice;
+                        hasLoadedCourtPrice = true;
+                        for (TimeSlot slot : timeSlotList) {
+                            slot.setPrice(courtBasePrice);
+                        }
+                        timeSlotAdapter.notifyDataSetChanged();
+                        calculateTotalPrice();
+                    }
+                }
+
+                updateCourtCaption();
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {}
+        };
+        courtInfoRef.addValueEventListener(courtInfoListener);
+    }
+
+    private boolean isValidSubCourt(String subCourt, int count) {
+        for (int i = 1; i <= count; i++) {
+            if (("Sân " + i).equals(subCourt)) return true;
+        }
+        return false;
+    }
+
+    private void updateCourtCaption() {
+        if (tvCourtLayoutCaption != null) {
+            String formattedPrice = new DecimalFormat("###,###,###").format(courtBasePrice);
+            tvCourtLayoutCaption.setText("🔍 Sơ đồ bố trí " + totalSubCourts + " sân thi đấu • Giá: " + formattedPrice + "đ/giờ");
         }
     }
 
@@ -160,8 +249,8 @@ public class CourtDetailActivity extends AppCompatActivity {
             btn.setTextSize(12);
 
             boolean isSelected = day.dbDate.equals(selectedDate);
-            btn.setStrokeColorResource(isSelected ? R.color.teal_700 : android.R.color.darker_gray);
-            btn.setTextColor(isSelected ? getResources().getColor(R.color.teal_700) : getResources().getColor(android.R.color.tab_indicator_text));
+            btn.setStrokeColorResource(isSelected ? R.color.brand_primary : R.color.border_default);
+            btn.setTextColor(ContextCompat.getColor(this, isSelected ? R.color.brand_primary : R.color.text_secondary));
 
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -183,23 +272,35 @@ public class CourtDetailActivity extends AppCompatActivity {
         }
     }
 
-    private void setupSubCourts() {
-        String[] subCourts = {
-                "Sân 1", "Sân 2", "Sân 3", "Sân 4", "Sân 5", "Sân 6",
-                "Sân 7", "Sân 8", "Sân 9", "Sân 10", "Sân 11", "Sân 12",
-                "Sân A", "Sân B", "Sân C", "Sân D", "Sân E", "Sân F"
-        };
+    private void rebuildSubCourts(int count) {
+        subCourtNames.clear();
+        int safeCount = Math.max(1, count);
+        for (int i = 1; i <= safeCount; i++) {
+            subCourtNames.add("Sân " + i);
+        }
+        if (!subCourtNames.contains(selectedSubCourt)) {
+            selectedSubCourt = subCourtNames.get(0);
+        }
+        if (tvSelectedSubCourt != null) {
+            tvSelectedSubCourt.setText("Chọn sân: " + selectedSubCourt + " (Đang chọn)");
+        }
+        updateCourtCaption();
+        setupSubCourts();
+    }
 
+    private void setupSubCourts() {
+        if (layoutSubCourts == null) return;
         layoutSubCourts.removeAllViews();
-        for (String courtStr : subCourts) {
+
+        for (String courtStr : subCourtNames) {
             MaterialButton btn = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
             btn.setText(courtStr);
             btn.setCornerRadius(20);
             btn.setTextSize(13);
 
             boolean isSelected = courtStr.equals(selectedSubCourt);
-            btn.setStrokeColorResource(isSelected ? R.color.teal_700 : android.R.color.darker_gray);
-            btn.setTextColor(isSelected ? getResources().getColor(R.color.teal_700) : getResources().getColor(android.R.color.tab_indicator_text));
+            btn.setStrokeColorResource(isSelected ? R.color.brand_primary : R.color.border_default);
+            btn.setTextColor(ContextCompat.getColor(this, isSelected ? R.color.brand_primary : R.color.text_secondary));
 
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -226,8 +327,8 @@ public class CourtDetailActivity extends AppCompatActivity {
             currentSlotsRef.removeEventListener(currentSlotsListener);
         }
 
-        // ĐƯỜNG DẪN DATABASE: timeSlots/{courtId}/{subCourt}/{selectedDate}
-        currentSlotsRef = mDatabase.child("timeSlots").child(cId).child(selectedSubCourt).child(date);
+        // ĐƯỜNG DẪN CHUẨN DUY NHẤT: timeSlots/{courtId}/{subCourt}/{selectedDate}
+        currentSlotsRef = bookingViewModel.getDateSlotsRef(cId, selectedSubCourt, date);
 
         currentSlotsListener = new ValueEventListener() {
             @Override
@@ -246,11 +347,15 @@ public class CourtDetailActivity extends AppCompatActivity {
                         String endTime = item.child("endTime").getValue(String.class);
                         String status = item.child("status").getValue(String.class);
 
-                        Double price = 80000.0;
-                        try {
-                            Object pObj = item.child("price").getValue();
-                            if (pObj instanceof Number) price = ((Number) pObj).doubleValue();
-                        } catch (Exception ignored) {}
+                        double price = courtBasePrice;
+                        if (!hasLoadedCourtPrice) {
+                            try {
+                                Object pObj = item.child("price").getValue();
+                                if (pObj instanceof Number && ((Number) pObj).doubleValue() > 0) {
+                                    price = ((Number) pObj).doubleValue();
+                                }
+                            } catch (Exception ignored) {}
+                        }
 
                         TimeSlot slot = new TimeSlot(sId, cId, date,
                                 startTime != null ? startTime : "06:00",
@@ -278,14 +383,13 @@ public class CourtDetailActivity extends AppCompatActivity {
     private void initDefaultSlotsSafely(DatabaseReference ref, String cId, String date) {
         String[] startTimes = {"06:00", "07:00", "08:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00"};
         String[] endTimes   = {"07:00", "08:00", "09:00", "16:00", "17:00", "18:00", "19:00", "20:00", "21:00"};
-        double[] prices     = {80000, 80000, 80000, 80000, 80000, 120000, 120000, 120000, 120000};
 
         Map<String, Object> batchSlots = new HashMap<>();
         timeSlotList.clear();
 
         for (int i = 0; i < startTimes.length; i++) {
             String slotId = "slot_" + (i + 1);
-            TimeSlot s = new TimeSlot(slotId, cId, date, startTimes[i], endTimes[i], prices[i], "AVAILABLE");
+            TimeSlot s = new TimeSlot(slotId, cId, date, startTimes[i], endTimes[i], courtBasePrice, "AVAILABLE");
             timeSlotList.add(s);
             batchSlots.put(slotId, s);
         }
@@ -354,42 +458,83 @@ public class CourtDetailActivity extends AppCompatActivity {
                 .setMessage("Sân: " + courtName + " (" + selectedSubCourt + ")\nNgày: " + selectedDate + "\nTổng tiền: " + new DecimalFormat("###,###,###").format(finalTotal) + "đ")
                 .setView(layoutQr)
                 .setPositiveButton("Xác nhận đã chuyển khoản", (dialog, which) -> {
-                    // Lưu đơn vào bookings
-                    String bookingId = mDatabase.child("bookings").push().getKey();
-
-                    Map<String, Object> bookingMap = new HashMap<>();
-                    bookingMap.put("bookingId", bookingId);
-                    bookingMap.put("courtId", courtName + " (" + selectedSubCourt + ")");
-                    bookingMap.put("actualCourtId", courtId);
-                    bookingMap.put("subCourt", selectedSubCourt);
-                    bookingMap.put("date", selectedDate);
-                    bookingMap.put("userEmail", userEmail);
-                    bookingMap.put("userId", userId);
-                    bookingMap.put("totalPrice", finalTotal);
-                    bookingMap.put("status", "PENDING");
-                    bookingMap.put("bookedSlots", selectedSlots);
-                    bookingMap.put("timestamp", System.currentTimeMillis());
-                    bookingMap.put("reviewed", false);
-
-                    if (bookingId != null) {
-                        mDatabase.child("bookings").child(bookingId).setValue(bookingMap);
+                    if (btnBookCourt != null) {
+                        btnBookCourt.setEnabled(false);
+                        btnBookCourt.setText("Đang giữ sân...");
                     }
 
-                    // Khóa ca giờ thành BOOKED trên Firebase
-                    for (TimeSlot slot : selectedSlots) {
-                        String sId = slot.get_id() != null ? slot.get_id() : "slot_01";
-                        DatabaseReference slotRef = mDatabase.child("timeSlots").child(courtId).child(selectedSubCourt).child(selectedDate).child(sId);
-                        slotRef.child("status").setValue("BOOKED");
-                        slot.setStatus("BOOKED");
-                    }
+                    // Dùng Firebase Transaction nguyên tử để chống đặt trùng lịch / đặt đè khung giờ đã khóa
+                    bookingViewModel.bookTimeSlotsWithTransaction(
+                            courtId,
+                            selectedSubCourt,
+                            selectedDate,
+                            selectedSlots,
+                            new BookingViewModel.OnBookingTransactionCallback() {
+                                @Override
+                                public void onSuccess() {
+                                    String bookingId = mDatabase.child("bookings").push().getKey();
 
-                    timeSlotAdapter.notifyDataSetChanged();
-                    calculateTotalPrice();
-                    Toast.makeText(CourtDetailActivity.this, "🎉 Đã gửi đơn đặt! Vui lòng chờ chủ sân duyệt.", Toast.LENGTH_LONG).show();
-                    finish();
+                                    List<TimeSlot> bookedSnapshot = new ArrayList<>();
+                                    for (TimeSlot slot : selectedSlots) {
+                                        slot.setStatus("BOOKED");
+                                        bookedSnapshot.add(slot);
+                                    }
+
+                                    Map<String, Object> bookingMap = new HashMap<>();
+                                    bookingMap.put("bookingId", bookingId);
+                                    bookingMap.put("courtId", courtName + " (" + selectedSubCourt + ")");
+                                    bookingMap.put("actualCourtId", courtId);
+                                    bookingMap.put("subCourt", selectedSubCourt);
+                                    bookingMap.put("date", selectedDate);
+                                    bookingMap.put("userEmail", userEmail);
+                                    bookingMap.put("userId", userId);
+                                    bookingMap.put("totalPrice", finalTotal);
+                                    bookingMap.put("status", "PENDING");
+                                    bookingMap.put("bookedSlots", bookedSnapshot);
+                                    bookingMap.put("timestamp", System.currentTimeMillis());
+                                    bookingMap.put("reviewed", false);
+
+                                    if (bookingId != null) {
+                                        mDatabase.child("bookings").child(bookingId).setValue(bookingMap)
+                                                .addOnSuccessListener(aVoid -> {
+                                                    restoreBookButton();
+                                                    timeSlotAdapter.notifyDataSetChanged();
+                                                    calculateTotalPrice();
+                                                    Toast.makeText(CourtDetailActivity.this,
+                                                            "🎉 Đã gửi đơn đặt! Vui lòng chờ chủ sân duyệt.",
+                                                            Toast.LENGTH_LONG).show();
+                                                    finish();
+                                                })
+                                                .addOnFailureListener(e -> {
+                                                    restoreBookButton();
+                                                    Toast.makeText(CourtDetailActivity.this,
+                                                            "Lỗi tạo đơn đặt: " + e.getMessage(),
+                                                            Toast.LENGTH_LONG).show();
+                                                });
+                                    } else {
+                                        restoreBookButton();
+                                        finish();
+                                    }
+                                }
+
+                                @Override
+                                public void onFailure(String message) {
+                                    restoreBookButton();
+                                    Toast.makeText(CourtDetailActivity.this, message, Toast.LENGTH_LONG).show();
+                                    loadSlotsForCourt(courtId, selectedDate);
+                                }
+                            }
+                    );
                 })
                 .setNegativeButton("Hủy", null)
                 .show();
+    }
+
+    private void restoreBookButton() {
+        if (btnBookCourt != null) {
+            btnBookCourt.setEnabled(true);
+            btnBookCourt.setText("ĐẶT SÂN");
+        }
     }
 
     @Override
@@ -397,6 +542,9 @@ public class CourtDetailActivity extends AppCompatActivity {
         super.onDestroy();
         if (currentSlotsRef != null && currentSlotsListener != null) {
             currentSlotsRef.removeEventListener(currentSlotsListener);
+        }
+        if (courtInfoRef != null && courtInfoListener != null) {
+            courtInfoRef.removeEventListener(courtInfoListener);
         }
     }
 }

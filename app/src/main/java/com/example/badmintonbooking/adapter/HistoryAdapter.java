@@ -50,10 +50,14 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.HistoryV
             holder.tvHistoryTotal.setText("Tổng tiền: " + formatter.format(booking.getTotalPrice()) + "đ");
         }
 
-        // Gán Badge màu theo 4 trạng thái
+        // Gán Badge màu theo trạng thái đơn
         String st = booking.getStatus() != null ? booking.getStatus() : "CONFIRMED";
         if (holder.tvHistoryStatus != null) {
-            if ("CANCELLED".equalsIgnoreCase(st)) {
+            if ("REJECTED".equalsIgnoreCase(st)) {
+                holder.tvHistoryStatus.setText("Đã từ chối");
+                holder.tvHistoryStatus.setTextColor(Color.parseColor("#DC2626"));
+                holder.tvHistoryStatus.setBackgroundColor(Color.parseColor("#FEE2E2"));
+            } else if ("CANCELLED".equalsIgnoreCase(st)) {
                 holder.tvHistoryStatus.setText("Đã hủy");
                 holder.tvHistoryStatus.setTextColor(Color.parseColor("#EF4444"));
                 holder.tvHistoryStatus.setBackgroundColor(Color.parseColor("#FEE2E2"));

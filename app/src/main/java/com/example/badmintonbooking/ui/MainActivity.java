@@ -1,10 +1,24 @@
 package com.example.badmintonbooking.ui;
 
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -14,6 +28,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.badmintonbooking.R;
 import com.example.badmintonbooking.adapter.CourtAdapter;
 import com.example.badmintonbooking.model.Court;
+import com.example.badmintonbooking.service.MyFirebaseMessagingService;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.tabs.TabLayout;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
@@ -21,35 +38,76 @@ import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
-import com.google.android.material.bottomnavigation.BottomNavigationView;
-import android.content.Intent;
 public class MainActivity extends AppCompatActivity {
 
     private RecyclerView rvCourts;
     private CourtAdapter courtAdapter;
-    private List<Court> courtList;
+    private final List<Court> allCourtsList = new ArrayList<>();
+    private final List<Court> courtList = new ArrayList<>();
     private DatabaseReference courtsRef;
+
+    // Thành phần tìm kiếm & lọc
+    private LinearLayout layoutSearchBar, layoutActiveFilter;
+    private EditText etSearchCourt;
+    private TextView tvActiveFilter;
+
+    private String searchQuery = "";
+    private String filterKeyword = "";
+    private String filterDate = "";
+    private String filterCriteria = FilterActivity.CRITERIA_ALL;
+    private String filterCriteriaLabel = "Tất cả sân";
+    private int selectedTabIndex = 0;
+
+    private final ActivityResultLauncher<String> notificationPermissionLauncher = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(),
+            isGranted -> {
+                if (isGranted) {
+                    MyFirebaseMessagingService.syncCurrentUserFcmToken();
+                }
+            }
+    );
+
+    private final ActivityResultLauncher<Intent> filterLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    Intent data = result.getData();
+                    filterKeyword = data.getStringExtra(FilterActivity.EXTRA_KEYWORD);
+                    if (filterKeyword == null) filterKeyword = "";
+                    filterDate = data.getStringExtra(FilterActivity.EXTRA_DATE);
+                    if (filterDate == null) filterDate = "";
+                    filterCriteria = data.getStringExtra(FilterActivity.EXTRA_CRITERIA);
+                    if (filterCriteria == null) filterCriteria = FilterActivity.CRITERIA_ALL;
+                    filterCriteriaLabel = data.getStringExtra(FilterActivity.EXTRA_CRITERIA_LABEL);
+                    if (filterCriteriaLabel == null) filterCriteriaLabel = "Tất cả sân";
+
+                    updateActiveFilterBanner();
+                    applyFiltersAndSort();
+                    Toast.makeText(this, "Tìm thấy " + courtList.size() + " cụm sân phù hợp", Toast.LENGTH_SHORT).show();
+                }
+            }
+    );
 
     @Override
     protected void onResume() {
         super.onResume();
-        // Mỗi khi trang chủ hiện lên màn hình, ép thanh điều hướng sáng nút Home
-        com.google.android.material.bottomnavigation.BottomNavigationView bottomNav = findViewById(R.id.bottomNavigation);
+        BottomNavigationView bottomNav = findViewById(R.id.bottomNavigation);
         if (bottomNav != null) {
             bottomNav.setSelectedItemId(R.id.nav_home);
         }
     }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // Trỏ vào đúng giao diện mới vừa dán
         setContentView(R.layout.activity_main);
 
-        // Đẩy nội dung bên trong headerLayout xuống dưới status bar (nếu hệ thống bật edge-to-edge)
-        // mà vẫn giữ nền xanh liền mạch lên sát cạnh trên màn hình
-        android.view.View headerLayout = findViewById(R.id.headerLayout);
+        View headerLayout = findViewById(R.id.headerLayout);
         if (headerLayout != null) {
             final int basePaddingTop = headerLayout.getPaddingTop();
             ViewCompat.setOnApplyWindowInsetsListener(headerLayout, (v, insets) -> {
@@ -64,47 +122,44 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
-        // 1. Ánh xạ RecyclerView
+        // 1. Xin quyền thông báo đẩy trên Android 13+ (API 33+) & đồng bộ FCM token cho user đang đăng nhập
+        requestNotificationPermissionIfNeeded();
+        MyFirebaseMessagingService.syncCurrentUserFcmToken();
+
+        // 2. Ánh xạ RecyclerView
         rvCourts = findViewById(R.id.rvCourts);
         rvCourts.setHasFixedSize(true);
         rvCourts.setLayoutManager(new LinearLayoutManager(this));
 
-        // 2. Khởi tạo danh sách và Adapter
-        courtList = new ArrayList<>();
         courtAdapter = new CourtAdapter(this, courtList);
         rvCourts.setAdapter(courtAdapter);
 
+        // 2. Gắn sự kiện cho Header: Bộ lọc (ivMenu), Tìm kiếm (ivSearch), Hồ sơ (ivProfile), Tab phân loại
+        setupHeaderAndFilters();
+
         // 3. Kết nối Firebase
-        courtsRef = FirebaseDatabase.getInstance("https://badminton-booking-9e3a2-default-rtdb.asia-southeast1.firebasedatabase.app/").getReference("courts");
+        courtsRef = FirebaseDatabase.getInstance("https://badminton-booking-9e3a2-default-rtdb.asia-southeast1.firebasedatabase.app/")
+                .getReference("courts");
         loadCourtsFromFirebase();
 
-        BottomNavigationView bottomNavigationView = findViewById(R.id.bottomNavigation); // Đảm bảo ID này khớp với file activity_main.xml
-
-        // Tắt hiệu ứng nháy màu (nếu muốn)
-        // bottomNavigationView.setItemIconTintList(null);
-
+        // 4. Thanh Bottom Navigation
+        BottomNavigationView bottomNavigationView = findViewById(R.id.bottomNavigation);
         bottomNavigationView.setOnItemSelectedListener(item -> {
             int itemId = item.getItemId();
 
             if (itemId == R.id.nav_home) {
                 return true;
-            }
-            else if (itemId == R.id.nav_booking) {
-                // Tab 2: "Đặt sân" -> Mở Bản đồ các sân xung quanh (MapActivity)
+            } else if (itemId == R.id.nav_booking) {
                 Intent intent = new Intent(MainActivity.this, MapActivity.class);
                 startActivity(intent);
                 overridePendingTransition(0, 0);
                 return true;
-            }
-            else if (itemId == R.id.nav_match) {
-                // Tab 3: "Ghép sân" -> Mở Mạng xã hội ghép kèo (MatchListActivity)
+            } else if (itemId == R.id.nav_match) {
                 Intent intent = new Intent(MainActivity.this, MatchListActivity.class);
                 startActivity(intent);
                 overridePendingTransition(0, 0);
                 return true;
-            }
-            else if (itemId == R.id.nav_profile) {
-                // Tab 4: "Hồ sơ" -> Mở Màn hình Hồ sơ cá nhân (ProfileActivity)
+            } else if (itemId == R.id.nav_profile) {
                 Intent intent = new Intent(MainActivity.this, ProfileActivity.class);
                 startActivity(intent);
                 overridePendingTransition(0, 0);
@@ -114,18 +169,158 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+            }
+        }
+    }
+
+    private void setupHeaderAndFilters() {
+        ImageView ivMenu = findViewById(R.id.ivMenu);
+        ImageView ivSearch = findViewById(R.id.ivSearch);
+        ImageView ivProfile = findViewById(R.id.ivProfile);
+        layoutSearchBar = findViewById(R.id.layoutSearchBar);
+        etSearchCourt = findViewById(R.id.etSearchCourt);
+        ImageView ivClearSearch = findViewById(R.id.ivClearSearch);
+        layoutActiveFilter = findViewById(R.id.layoutActiveFilter);
+        tvActiveFilter = findViewById(R.id.tvActiveFilter);
+        TextView tvClearFilter = findViewById(R.id.tvClearFilter);
+        TabLayout tabCategories = findViewById(R.id.tabCategories);
+
+        // Nút Bộ lọc (góc trái header) -> mở FilterActivity và nhận kết quả lọc thật
+        if (ivMenu != null) {
+            ivMenu.setOnClickListener(v -> {
+                Intent intent = new Intent(MainActivity.this, FilterActivity.class);
+                intent.putExtra(FilterActivity.EXTRA_KEYWORD, filterKeyword);
+                intent.putExtra(FilterActivity.EXTRA_DATE, filterDate);
+                intent.putExtra(FilterActivity.EXTRA_CRITERIA, filterCriteria);
+                filterLauncher.launch(intent);
+            });
+        }
+
+        // Nút Tìm kiếm -> ẩn/hiện thanh tìm kiếm nhanh trên header
+        if (ivSearch != null && layoutSearchBar != null) {
+            ivSearch.setOnClickListener(v -> {
+                if (layoutSearchBar.getVisibility() == View.VISIBLE) {
+                    layoutSearchBar.setVisibility(View.GONE);
+                    if (etSearchCourt != null && !searchQuery.isEmpty()) {
+                        etSearchCourt.setText("");
+                    }
+                } else {
+                    layoutSearchBar.setVisibility(View.VISIBLE);
+                    if (etSearchCourt != null) etSearchCourt.requestFocus();
+                }
+            });
+        }
+
+        if (etSearchCourt != null) {
+            etSearchCourt.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    searchQuery = s != null ? s.toString().trim() : "";
+                    applyFiltersAndSort();
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {}
+            });
+        }
+
+        if (ivClearSearch != null) {
+            ivClearSearch.setOnClickListener(v -> {
+                if (etSearchCourt != null) etSearchCourt.setText("");
+                if (layoutSearchBar != null) layoutSearchBar.setVisibility(View.GONE);
+            });
+        }
+
+        // Nút Hồ sơ góc phải header -> mở ProfileActivity
+        if (ivProfile != null) {
+            ivProfile.setOnClickListener(v -> {
+                startActivity(new Intent(MainActivity.this, ProfileActivity.class));
+                overridePendingTransition(0, 0);
+            });
+        }
+
+        // Xóa bộ lọc từ FilterActivity
+        if (tvClearFilter != null) {
+            tvClearFilter.setOnClickListener(v -> {
+                filterKeyword = "";
+                filterDate = "";
+                filterCriteria = FilterActivity.CRITERIA_ALL;
+                filterCriteriaLabel = "Tất cả sân";
+                updateActiveFilterBanner();
+                applyFiltersAndSort();
+            });
+        }
+
+        // Tab phân loại sân: Tất cả sân | Gần tôi | Khuyến mãi | Sân thảm VIP
+        if (tabCategories != null) {
+            tabCategories.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+                @Override
+                public void onTabSelected(TabLayout.Tab tab) {
+                    selectedTabIndex = tab.getPosition();
+                    applyFiltersAndSort();
+                }
+
+                @Override
+                public void onTabUnselected(TabLayout.Tab tab) {}
+
+                @Override
+                public void onTabReselected(TabLayout.Tab tab) {
+                    selectedTabIndex = tab.getPosition();
+                    applyFiltersAndSort();
+                }
+            });
+        }
+    }
+
+    private void updateActiveFilterBanner() {
+        if (layoutActiveFilter == null || tvActiveFilter == null) return;
+        boolean hasFilter = !filterKeyword.isEmpty()
+                || !filterDate.isEmpty()
+                || !FilterActivity.CRITERIA_ALL.equals(filterCriteria);
+
+        if (!hasFilter) {
+            layoutActiveFilter.setVisibility(View.GONE);
+            return;
+        }
+
+        StringBuilder sb = new StringBuilder("Bộ lọc: ");
+        List<String> parts = new ArrayList<>();
+        if (!filterKeyword.isEmpty()) parts.add("\"" + filterKeyword + "\"");
+        if (!FilterActivity.CRITERIA_ALL.equals(filterCriteria)) parts.add(filterCriteriaLabel);
+        if (!filterDate.isEmpty()) parts.add("Ngày " + filterDate);
+
+        for (int i = 0; i < parts.size(); i++) {
+            if (i > 0) sb.append(" • ");
+            sb.append(parts.get(i));
+        }
+
+        tvActiveFilter.setText(sb.toString());
+        layoutActiveFilter.setVisibility(View.VISIBLE);
+    }
+
     private void loadCourtsFromFirebase() {
         courtsRef.addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                courtList.clear();
+                allCourtsList.clear();
                 for (DataSnapshot dataSnapshot : snapshot.getChildren()) {
                     Court court = dataSnapshot.getValue(Court.class);
                     if (court != null) {
-                        courtList.add(court);
+                        if (court.getCourtId() == null || court.getCourtId().isEmpty()) {
+                            court.setCourtId(dataSnapshot.getKey());
+                        }
+                        allCourtsList.add(court);
                     }
                 }
-                courtAdapter.notifyDataSetChanged();
+                applyFiltersAndSort();
             }
 
             @Override
@@ -134,21 +329,67 @@ public class MainActivity extends AppCompatActivity {
             }
         });
     }
-    private void showProfileDialog() {
-        com.google.firebase.auth.FirebaseUser user = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
-        String email = user != null ? user.getEmail() : "Chưa đăng nhập";
 
-        new androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("Hồ sơ cá nhân")
-                .setMessage("Tài khoản: " + email + "\nĐiểm uy tín: 5.0 ⭐")
-                .setPositiveButton("Đăng xuất", (dialog, which) -> {
-                    com.google.firebase.auth.FirebaseAuth.getInstance().signOut();
-                    Intent intent = new Intent(MainActivity.this, LoginActivity.class);
-                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    startActivity(intent);
-                    finish();
-                })
-                .setNegativeButton("Đóng", null)
-                .show();
+    private void applyFiltersAndSort() {
+        List<Court> filtered = new ArrayList<>();
+        String qSearch = searchQuery.toLowerCase(Locale.ROOT);
+        String qFilter = filterKeyword.toLowerCase(Locale.ROOT);
+
+        for (Court c : allCourtsList) {
+            String name = c.getCourtName() != null ? c.getCourtName().toLowerCase(Locale.ROOT) : "";
+            String addr = c.getAddress() != null ? c.getAddress().toLowerCase(Locale.ROOT) : "";
+
+            // 1. Lọc theo thanh tìm kiếm nhanh
+            if (!qSearch.isEmpty() && !name.contains(qSearch) && !addr.contains(qSearch)) {
+                continue;
+            }
+
+            // 2. Lọc theo khu vực/từ khóa từ FilterActivity
+            if (!qFilter.isEmpty() && !name.contains(qFilter) && !addr.contains(qFilter)) {
+                continue;
+            }
+
+            // 3. Lọc theo tiêu chí giá / đánh giá từ FilterActivity
+            if (FilterActivity.CRITERIA_PRICE_LOW.equals(filterCriteria) && c.getPrice() >= 80000) {
+                continue;
+            } else if (FilterActivity.CRITERIA_PRICE_MID.equals(filterCriteria)
+                    && (c.getPrice() < 80000 || c.getPrice() > 100000)) {
+                continue;
+            } else if (FilterActivity.CRITERIA_PRICE_HIGH.equals(filterCriteria) && c.getPrice() <= 100000) {
+                continue;
+            } else if (FilterActivity.CRITERIA_HIGH_RATING.equals(filterCriteria) && c.getRating() < 4.5) {
+                continue;
+            }
+
+            // 4. Lọc theo tabCategories
+            if (selectedTabIndex == 1) {
+                // "Gần tôi": ưu tiên sân khu vực Bắc Từ Liêm / Cầu Diễn / Lai Xá / Tây Tựu / Công Nghiệp / Phúc Diễn / Cầu Giấy
+                boolean isNearby = name.contains("công nghiệp") || name.contains("lai xá")
+                        || name.contains("tây tựu") || name.contains("phúc diễn")
+                        || name.contains("cầu giấy") || addr.contains("bắc từ liêm")
+                        || addr.contains("cầu diễn") || addr.contains("cầu giấy")
+                        || addr.contains("hồ tùng mậu");
+                if (!isNearby) continue;
+            } else if (selectedTabIndex == 2) {
+                // "Khuyến mãi": sân giá tốt <= 85.000đ
+                if (c.getPrice() > 85000) continue;
+            } else if (selectedTabIndex == 3) {
+                // "Sân thảm VIP": sân đánh giá cao >= 4.5 sao
+                if (c.getRating() < 4.5) continue;
+            }
+
+            filtered.add(c);
+        }
+
+        // Sắp xếp kết quả theo tab hoặc tiêu chí FilterActivity
+        if (FilterActivity.CRITERIA_SORT_PRICE_ASC.equals(filterCriteria) || selectedTabIndex == 2) {
+            Collections.sort(filtered, Comparator.comparingDouble(Court::getPrice));
+        } else if (FilterActivity.CRITERIA_HIGH_RATING.equals(filterCriteria) || selectedTabIndex == 3) {
+            Collections.sort(filtered, (a, b) -> Double.compare(b.getRating(), a.getRating()));
+        }
+
+        courtList.clear();
+        courtList.addAll(filtered);
+        courtAdapter.notifyDataSetChanged();
     }
 }

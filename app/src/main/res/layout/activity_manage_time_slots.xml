@@ -3,118 +3,221 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8FAFC"
-    android:orientation="vertical"
-    android:padding="24dp">
+    android:background="@color/bg_screen"
+    android:orientation="vertical">
 
-    <!-- Tiêu đề trang -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="QUẢN LÝ KHUNG GIỜ"
-        android:textColor="#0F172A"
-        android:textSize="22sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="8dp"/>
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Chủ động đóng/mở các ca đặt sân"
-        android:textColor="#64748B"
-        android:textSize="14sp"
-        android:layout_marginBottom="32dp"/>
-
-    <!-- Ô nhập Mã sân con -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Mã sân con"
-        android:textColor="#334155"
-        android:textStyle="bold"
-        android:layout_marginBottom="8dp"/>
-
-    <EditText
-        android:id="@+id/etSubCourtId"
-        style="@style/Widget.Badminton.EditText"
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:hint="VD: SAN_SO_1"
-        android:layout_marginBottom="20dp"
-        android:inputType="text"/>
-
-    <!-- Ô nhập Khung giờ -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Khung giờ"
-        android:textColor="@color/text_primary"
-        android:textStyle="bold"
-        android:layout_marginBottom="8dp"/>
-
-    <EditText
-        android:id="@+id/etTimeSlot"
-        style="@style/Widget.Badminton.EditText"
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:hint="VD: 18:00 - 19:00"
-        android:layout_marginBottom="24dp"
-        android:inputType="text"/>
-
-    <!-- Công tắc Khóa/Mở -->
-    <com.google.android.material.card.MaterialCardView
+    <!-- Header xanh lá đồng nhất -->
+    <LinearLayout
+        android:id="@+id/headerLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="32dp"
-        app:cardBackgroundColor="#FFFFFF"
-        app:cardCornerRadius="12dp"
-        app:cardElevation="2dp"
-        app:strokeColor="#E2E8F0"
-        app:strokeWidth="1dp">
+        android:background="@color/brand_primary"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="16dp">
+
+        <ImageView
+            android:id="@+id/btnBack"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:padding="4dp"
+            android:src="@android:drawable/ic_menu_revert"
+            app:tint="@color/text_on_primary" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Quản lý khung giờ"
+                android:textColor="@color/text_on_primary"
+                android:textSize="19sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvOwnerCourtTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Đang tải thông tin cụm sân..."
+                android:textColor="#D1FAE5"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:padding="16dp"
-            android:gravity="center_vertical">
+            android:orientation="vertical"
+            android:padding="16dp">
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Khóa khung giờ này"
-                    android:textColor="#1E293B"
-                    android:textSize="16sp"
-                    android:textStyle="bold"/>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Khách sẽ không thể đặt lịch vào ca này"
-                    android:textColor="#64748B"
-                    android:textSize="12sp"/>
-            </LinearLayout>
-
-            <Switch
-                android:id="@+id/switchLockStatus"
+            <!-- Chọn sân con -->
+            <TextView
+                android:id="@+id/tvSelectedSubCourtOwner"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:theme="@style/Theme.AppCompat.Light"/>
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
+                android:layout_marginBottom="8dp"
+                android:text="Chọn sân con: Sân 1"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
 
-    <!-- Nút Cập nhật -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnUpdateStatus"
-        style="@style/Widget.Badminton.Button.Primary"
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:text="CẬP NHẬT TRẠNG THÁI" />
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/layoutOwnerSubCourts"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <!-- Chọn ngày (mặc định hôm nay) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="Ngày áp dụng"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSelectDate"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginBottom="16dp"
+                android:gravity="start|center_vertical"
+                android:text="📅 Hôm nay"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                app:backgroundTint="@color/bg_surface"
+                app:cornerRadius="12dp"
+                app:strokeColor="@color/border_default"
+                app:strokeWidth="1dp" />
+
+            <!-- Danh sách khung giờ realtime -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:text="Chạm vào khung giờ cần khóa / mở:"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:text="Xanh: Còn trống • Đỏ: Đã khóa • Xám: Khách đã đặt (không thể khóa đè)"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:id="@+id/layoutSlotsList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:orientation="vertical" />
+
+            <!-- Giữ 2 EditText chỉ đọc để hiển thị sân & khung giờ đang chọn (không xóa ID cũ) -->
+            <EditText
+                android:id="@+id/etSubCourtId"
+                style="@style/Widget.Badminton.EditText"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginBottom="10dp"
+                android:enabled="false"
+                android:focusable="false"
+                android:hint="Sân con đang chọn"
+                android:inputType="text"
+                android:visibility="gone" />
+
+            <EditText
+                android:id="@+id/etTimeSlot"
+                style="@style/Widget.Badminton.EditText"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginBottom="14dp"
+                android:enabled="false"
+                android:focusable="false"
+                android:hint="Chạm 1 khung giờ phía trên để chọn"
+                android:inputType="text" />
+
+            <!-- Công tắc Khóa/Mở -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="20dp"
+                app:cardBackgroundColor="@color/bg_surface"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="2dp"
+                app:strokeColor="@color/border_subtle"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Khóa khung giờ đang chọn"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Bật để khóa (LOCKED), tắt để mở lại (AVAILABLE)"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <Switch
+                        android:id="@+id/switchLockStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:theme="@style/Theme.AppCompat.Light" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Nút Cập nhật -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnUpdateStatus"
+                style="@style/Widget.Badminton.Button.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:text="CẬP NHẬT TRẠNG THÁI" />
+
+        </LinearLayout>
+    </ScrollView>
 
 </LinearLayout>

@@ -13,6 +13,8 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.badmintonbooking.R;
+import com.example.badmintonbooking.service.MyFirebaseMessagingService;
+import com.example.badmintonbooking.ui.owner.OwnerDashboardActivity;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.*;
@@ -110,6 +112,7 @@ public class LoginActivity extends AppCompatActivity {
                         .apply();
 
                 String uid = mAuth.getCurrentUser().getUid();
+                MyFirebaseMessagingService.syncCurrentUserFcmToken();
                 checkUserRoleAndRedirect(uid);
             } else {
                 Toast.makeText(LoginActivity.this, "Đăng nhập thất bại: " + (task.getException() != null ? task.getException().getMessage() : ""), Toast.LENGTH_LONG).show();
@@ -121,14 +124,24 @@ public class LoginActivity extends AppCompatActivity {
         mDatabase.child("users").child(uid).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                // Luôn vào MainActivity, phân quyền tính năng hiển thị động bên trong Hồ sơ
-                startActivity(new Intent(LoginActivity.this, MainActivity.class));
+                String role = snapshot.exists() ? snapshot.child("role").getValue(String.class) : null;
+                Intent intent;
+                if ("OWNER".equalsIgnoreCase(role)) {
+                    intent = new Intent(LoginActivity.this, OwnerDashboardActivity.class);
+                } else {
+                    // PLAYER, ADMIN hoặc chưa có role -> mặc định vào MainActivity
+                    intent = new Intent(LoginActivity.this, MainActivity.class);
+                }
+                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(intent);
                 finish();
             }
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
-                startActivity(new Intent(LoginActivity.this, MainActivity.class));
+                Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(intent);
                 finish();
             }
         });
