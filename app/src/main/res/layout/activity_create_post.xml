@@ -21,7 +21,7 @@
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/layout_court_name"
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        style="@style/Widget.Badminton.TextInputLayout"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
@@ -32,16 +32,17 @@
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/edt_court_name"
+            style="@style/Widget.Badminton.TextInputEditText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/layout_date"
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        style="@style/Widget.Badminton.TextInputLayout"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="12dp"
         android:hint="Ngày thi đấu (dd/MM/yyyy)"
         app:layout_constraintTop_toBottomOf="@id/layout_court_name"
         app:layout_constraintStart_toStartOf="parent"
@@ -49,16 +50,17 @@
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/edt_date"
+            style="@style/Widget.Badminton.TextInputEditText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/layout_time_slot"
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        style="@style/Widget.Badminton.TextInputLayout"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="12dp"
         android:hint="Khung giờ (VD: 18:00 - 20:00)"
         app:layout_constraintTop_toBottomOf="@id/layout_date"
         app:layout_constraintStart_toStartOf="parent"
@@ -66,16 +68,17 @@
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/edt_time_slot"
+            style="@style/Widget.Badminton.TextInputEditText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/layout_level"
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        style="@style/Widget.Badminton.TextInputLayout"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="12dp"
         android:hint="Trình độ yêu cầu"
         app:layout_constraintTop_toBottomOf="@id/layout_time_slot"
         app:layout_constraintStart_toStartOf="parent"
@@ -83,16 +86,17 @@
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/edt_level"
+            style="@style/Widget.Badminton.TextInputEditText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/layout_price"
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        style="@style/Widget.Badminton.TextInputLayout"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="12dp"
         android:hint="Chi phí / người (VD: 50.000 VNĐ)"
         app:layout_constraintTop_toBottomOf="@id/layout_level"
         app:layout_constraintStart_toStartOf="parent"
@@ -100,20 +104,18 @@
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/edt_price"
+            style="@style/Widget.Badminton.TextInputEditText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_submit_post"
+        style="@style/Widget.Badminton.Button.Primary"
         android:layout_width="0dp"
         android:layout_height="54dp"
         android:layout_marginTop="24dp"
         android:text="ĐĂNG BÀI GHÉP KÈO"
-        android:textSize="15sp"
-        android:textStyle="bold"
-        android:backgroundTint="#16A34A"
-        app:cornerRadius="12dp"
         app:layout_constraintTop_toBottomOf="@id/layout_price"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />

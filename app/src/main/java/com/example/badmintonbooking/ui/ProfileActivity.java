@@ -1,6 +1,7 @@
 package com.example.badmintonbooking.ui;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.EditText;
@@ -11,10 +12,12 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import com.example.badmintonbooking.R;
 import com.example.badmintonbooking.ui.owner.ManageCourtsActivity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -22,16 +25,20 @@ import com.google.firebase.database.*;
 
 public class ProfileActivity extends AppCompatActivity {
 
+    private static final String DATABASE_URL =
+            "https://badminton-booking-9e3a2-default-rtdb.asia-southeast1.firebasedatabase.app/";
+
     private TextView tvProfileName, tvProfileEmail, tvProfileTrustScore;
     private MaterialCardView cardLichSu, cardEditProfile;
+    private MaterialButton btnSignOut;
     private DatabaseReference userRef;
     private ValueEventListener userListener;
     private FirebaseUser currentUser;
     private LinearLayout layoutOwnerSection, layoutAdminSection;
     private MaterialCardView cardDuyetDon, cardQuanLySan, cardKiemDuyetBai;
 
-    private String currentCourtId = "court_01";
-    private String currentCourtName = "Sân Cầu Lông ĐH Công Nghiệp";
+    private String currentCourtId = null;
+    private String currentCourtName = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,6 +55,7 @@ public class ProfileActivity extends AppCompatActivity {
         cardDuyetDon = findViewById(R.id.cardDuyetDon);
         cardQuanLySan = findViewById(R.id.cardQuanLySan);
         cardKiemDuyetBai = findViewById(R.id.cardKiemDuyetBai);
+        btnSignOut = findViewById(R.id.btnSignOut);
 
         if (cardDuyetDon != null) {
             cardDuyetDon.setOnClickListener(v -> startActivity(new Intent(this, QuanLyDonActivity.class)));
@@ -56,8 +64,12 @@ public class ProfileActivity extends AppCompatActivity {
         if (cardQuanLySan != null) {
             cardQuanLySan.setOnClickListener(v -> {
                 Intent intent = new Intent(ProfileActivity.this, ManageCourtsActivity.class);
-                intent.putExtra("COURT_ID", currentCourtId);
-                intent.putExtra("COURT_NAME", currentCourtName);
+                if (currentCourtId != null && !currentCourtId.isEmpty()) {
+                    intent.putExtra("COURT_ID", currentCourtId);
+                }
+                if (currentCourtName != null && !currentCourtName.isEmpty()) {
+                    intent.putExtra("COURT_NAME", currentCourtName);
+                }
                 startActivity(intent);
             });
         }
@@ -70,29 +82,82 @@ public class ProfileActivity extends AppCompatActivity {
             });
         }
 
-        currentUser = FirebaseAuth.getInstance().getCurrentUser();
-        if (currentUser != null) {
-            tvProfileEmail.setText(currentUser.getEmail());
-            userRef = FirebaseDatabase.getInstance("https://badminton-booking-9e3a2-default-rtdb.asia-southeast1.firebasedatabase.app/")
-                    .getReference("users").child(currentUser.getUid());
-            loadCurrentUserData();
-        } else {
-            tvProfileName.setText("Khách");
-            tvProfileEmail.setText("Chưa đăng nhập");
-        }
-
         cardLichSu.setOnClickListener(v -> startActivity(new Intent(ProfileActivity.this, HistoryActivity.class)));
         cardEditProfile.setOnClickListener(v -> showEditNameDialog());
 
-        findViewById(R.id.btnSignOut).setOnClickListener(v -> {
-            FirebaseAuth.getInstance().signOut();
-            Intent intent = new Intent(ProfileActivity.this, LoginActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-            finish();
-        });
-
         setupBottomNavigation();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        updateUIByAuthState();
+    }
+
+    private void updateUIByAuthState() {
+        detachUserListener();
+        currentUser = FirebaseAuth.getInstance().getCurrentUser();
+
+        if (currentUser == null) {
+            currentCourtId = null;
+            currentCourtName = null;
+            userRef = null;
+
+            tvProfileName.setText("Khách");
+            tvProfileEmail.setText("Đăng nhập để đặt sân và quản lý đơn");
+            tvProfileTrustScore.setVisibility(View.GONE);
+            cardLichSu.setVisibility(View.GONE);
+            cardEditProfile.setVisibility(View.GONE);
+            if (layoutOwnerSection != null) layoutOwnerSection.setVisibility(View.GONE);
+            if (layoutAdminSection != null) layoutAdminSection.setVisibility(View.GONE);
+
+            if (btnSignOut != null) {
+                btnSignOut.setText("Đăng nhập / Đăng ký");
+                btnSignOut.setTextColor(ContextCompat.getColor(this, R.color.text_on_primary));
+                btnSignOut.setBackgroundTintList(
+                        ColorStateList.valueOf(ContextCompat.getColor(this, R.color.brand_primary)));
+                btnSignOut.setOnClickListener(v ->
+                        startActivity(new Intent(ProfileActivity.this, LoginActivity.class)));
+            }
+            return;
+        }
+
+        // Trạng thái đã đăng nhập
+        tvProfileEmail.setText(currentUser.getEmail());
+        tvProfileTrustScore.setVisibility(View.VISIBLE);
+        cardLichSu.setVisibility(View.VISIBLE);
+        cardEditProfile.setVisibility(View.VISIBLE);
+        if (layoutOwnerSection != null) layoutOwnerSection.setVisibility(View.GONE);
+        if (layoutAdminSection != null) layoutAdminSection.setVisibility(View.GONE);
+
+        if (btnSignOut != null) {
+            btnSignOut.setText("Đăng xuất");
+            btnSignOut.setTextColor(ContextCompat.getColor(this, R.color.text_on_primary));
+            btnSignOut.setBackgroundTintList(
+                    ColorStateList.valueOf(ContextCompat.getColor(this, R.color.status_error)));
+            btnSignOut.setOnClickListener(v -> {
+                detachUserListener();
+                currentCourtId = null;
+                currentCourtName = null;
+                FirebaseAuth.getInstance().signOut();
+                Intent intent = new Intent(ProfileActivity.this, LoginActivity.class);
+                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(intent);
+                finish();
+            });
+        }
+
+        userRef = FirebaseDatabase.getInstance(DATABASE_URL)
+                .getReference("users")
+                .child(currentUser.getUid());
+        loadCurrentUserData();
+    }
+
+    private void detachUserListener() {
+        if (userRef != null && userListener != null) {
+            userRef.removeEventListener(userListener);
+            userListener = null;
+        }
     }
 
     private void setupBottomNavigation() {
@@ -143,16 +208,20 @@ public class ProfileActivity extends AppCompatActivity {
                     if (cName == null || cName.isEmpty()) {
                         cName = snapshot.child("managedCourtName").getValue(String.class);
                     }
-                    if (cName != null && !cName.isEmpty()) {
-                        currentCourtName = cName;
-                    }
+                    currentCourtName = (cName != null && !cName.isEmpty()) ? cName : null;
 
                     String cId = snapshot.child("courtId").getValue(String.class);
-                    if (cId != null && !cId.isEmpty()) {
-                        currentCourtId = cId;
+                    if (cId == null || cId.isEmpty()) {
+                        cId = snapshot.child("managedCourtId").getValue(String.class);
                     }
+                    currentCourtId = (cId != null && !cId.isEmpty()) ? cId : null;
 
-                    tvProfileTrustScore.setText("CHỦ SÂN: " + currentCourtName + " 🏆");
+                    if (currentCourtId != null) {
+                        String displayCourt = currentCourtName != null ? currentCourtName : currentCourtId;
+                        tvProfileTrustScore.setText("CHỦ SÂN: " + displayCourt + " 🏆");
+                    } else {
+                        tvProfileTrustScore.setText("CHỦ SÂN: Chưa thiết lập sân");
+                    }
                     if (layoutOwnerSection != null) layoutOwnerSection.setVisibility(View.VISIBLE);
                     if (layoutAdminSection != null) layoutAdminSection.setVisibility(View.GONE);
 
@@ -207,8 +276,6 @@ public class ProfileActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (userRef != null && userListener != null) {
-            userRef.removeEventListener(userListener);
-        }
+        detachUserListener();
     }
 }

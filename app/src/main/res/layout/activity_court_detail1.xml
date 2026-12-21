@@ -19,7 +19,7 @@
             app:layout_scrollFlags="scroll|exitUntilCollapsed"
             app:title="Sân Cầu Lông ĐH Công Nghiệp"
             app:expandedTitleTextAppearance="@style/TextAppearance.Badminton.H1"
-            app:collapsedTitleTextAppearance="@style/TextAppearance.Badminton.H2">
+            app:collapsedTitleTextAppearance="@style/TextAppearance.Badminton.CollapsedTitle">
 
             <ImageView
                 android:id="@+id/iv_detail_cover"
@@ -97,19 +97,31 @@
                     <com.google.android.material.chip.Chip
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Bãi đỗ xe" />
+                        android:text="Bãi đỗ xe"
+                        android:textColor="@color/brand_primary_dark"
+                        app:chipBackgroundColor="@color/brand_primary_soft"
+                        app:chipStrokeColor="@color/brand_primary"
+                        app:chipStrokeWidth="1dp" />
 
                     <com.google.android.material.chip.Chip
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/spacing_small"
-                        android:text="Bán nước" />
+                        android:text="Bán nước"
+                        android:textColor="@color/brand_primary_dark"
+                        app:chipBackgroundColor="@color/brand_primary_soft"
+                        app:chipStrokeColor="@color/brand_primary"
+                        app:chipStrokeWidth="1dp" />
 
                     <com.google.android.material.chip.Chip
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/spacing_small"
-                        android:text="Thảm tiêu chuẩn" />
+                        android:text="Thảm tiêu chuẩn"
+                        android:textColor="@color/brand_primary_dark"
+                        app:chipBackgroundColor="@color/brand_primary_soft"
+                        app:chipStrokeColor="@color/brand_primary"
+                        app:chipStrokeWidth="1dp" />
                 </LinearLayout>
             </HorizontalScrollView>
 
@@ -168,7 +180,7 @@
                     android:layout_height="wrap_content"
                     android:text="80.000đ / giờ"
                     android:textAppearance="@style/TextAppearance.Badminton.H2"
-                    android:textColor="@color/court_green_primary" />
+                    android:textColor="@color/brand_primary" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
@@ -177,8 +189,9 @@
                 android:layout_height="wrap_content"
                 android:minHeight="48dp"
                 android:text="Đặt Sân Ngay"
+                android:textColor="@color/text_on_primary"
                 android:textAppearance="@style/TextAppearance.Badminton.Button"
-                app:backgroundTint="@color/court_green_primary"
+                app:backgroundTint="@color/brand_primary"
                 app:cornerRadius="@dimen/radius_button" />
 
         </LinearLayout>

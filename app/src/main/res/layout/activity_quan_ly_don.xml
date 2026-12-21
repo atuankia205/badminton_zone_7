@@ -10,7 +10,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#059669"
+        android:background="@color/brand_primary"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp"
@@ -103,7 +103,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="54dp"
                 android:layout_marginTop="24dp"
-                android:backgroundTint="#059669"
+                android:backgroundTint="@color/brand_primary"
                 android:text="XÁC NHẬN DUYỆT ĐƠN NÀY"
                 android:textColor="#FFFFFF"
                 android:textSize="15sp"

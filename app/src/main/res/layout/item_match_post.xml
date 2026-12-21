@@ -48,7 +48,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="40.000 VNĐ"
-                    android:textColor="#16A34A"
+                    android:textColor="@color/brand_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -94,15 +94,16 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Người đăng: Đỗ Hùng Dũng"
-                    android:textColor="#94A3B8"
+                    android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_item_action"
                     android:layout_width="wrap_content"
                     android:layout_height="42dp"
-                    android:backgroundTint="#16A34A"
+                    android:backgroundTint="@color/brand_primary"
                     android:text="THAM GIA"
+                    android:textColor="@color/text_on_primary"
                     android:textSize="13sp"
                     android:textStyle="bold"
                     app:cornerRadius="8dp" />
@@ -118,7 +119,7 @@
                         android:id="@+id/btn_admin_approve"
                         android:layout_width="wrap_content"
                         android:layout_height="40dp"
-                        android:backgroundTint="#16A34A"
+                        android:backgroundTint="@color/brand_primary"
                         android:text="Duyệt bài"
                         android:textColor="#FFFFFF"
                         android:textSize="12sp"

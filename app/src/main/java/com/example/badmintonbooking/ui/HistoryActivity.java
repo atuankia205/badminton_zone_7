@@ -10,6 +10,9 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -40,6 +43,21 @@ public class HistoryActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_history);
+
+        View headerLayout = findViewById(R.id.headerLayout);
+        if (headerLayout != null) {
+            final int basePaddingTop = headerLayout.getPaddingTop();
+            ViewCompat.setOnApplyWindowInsetsListener(headerLayout, (v, insets) -> {
+                Insets statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars());
+                v.setPadding(
+                        v.getPaddingLeft(),
+                        basePaddingTop + statusBars.top,
+                        v.getPaddingRight(),
+                        v.getPaddingBottom()
+                );
+                return insets;
+            });
+        }
 
         ImageView btnBack = findViewById(R.id.btnBack);
         if (btnBack != null) {

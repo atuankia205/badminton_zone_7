@@ -29,7 +29,7 @@
             android:layout_height="wrap_content"
             android:text="Sân Thành Công"
             android:textAppearance="@style/TextAppearance.Badminton.H2"
-            android:textColor="@color/court_green_primary"
+            android:textColor="@color/brand_primary"
             android:layout_marginBottom="16dp"/>
 
         <!-- RatingBar -->
@@ -46,14 +46,13 @@
         <!-- Ô nhập nội dung nhận xét -->
         <EditText
             android:id="@+id/edt_review_comment"
+            style="@style/Widget.Badminton.EditText"
             android:layout_width="match_parent"
-            android:layout_height="100dp"
-            android:background="@drawable/bg_edittext_outline"
+            android:layout_height="wrap_content"
+            android:minHeight="110dp"
             android:gravity="top|start"
             android:hint="Chia sẻ trải nghiệm của bạn về chất lượng thảm, ánh sáng, dịch vụ..."
-            android:padding="16dp"
-            android:textColorHint="@color/text_caption"
-            android:textSize="14sp"
+            android:inputType="textMultiLine"
             android:layout_marginBottom="24dp"/>
 
         <!-- CỤM 2 NÚT HÀNH ĐỘNG -->
@@ -75,15 +74,15 @@
                 android:text="Hủy"
                 android:textAllCaps="false"
                 android:letterSpacing="0"
-                android:textColor="#555555"
+                android:textColor="@color/text_primary"
                 android:maxLines="1"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:insetLeft="0dp"
                 android:insetRight="0dp"
                 android:paddingHorizontal="4dp"
-                app:backgroundTint="#E2E2E2"
-                app:cornerRadius="8dp"/>
+                app:backgroundTint="@color/bg_surface_muted"
+                app:cornerRadius="12dp"/>
 
             <!-- Nút Gửi Đánh Giá -->
             <com.google.android.material.button.MaterialButton
@@ -95,6 +94,7 @@
                 android:layout_marginStart="8dp"
                 android:text="Gửi đánh giá"
                 android:textAllCaps="false"
+                android:textColor="@color/text_on_primary"
                 android:letterSpacing="0"
                 android:maxLines="1"
                 android:insetTop="0dp"
@@ -106,8 +106,8 @@
                 app:autoSizeMinTextSize="11sp"
                 app:autoSizeMaxTextSize="14sp"
                 app:autoSizeStepGranularity="1sp"
-                app:cornerRadius="8dp"
-                app:backgroundTint="@color/court_green_primary"/>
+                app:cornerRadius="12dp"
+                app:backgroundTint="@color/brand_primary"/>
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

@@ -5,6 +5,9 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -43,6 +46,23 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         // Trỏ vào đúng giao diện mới vừa dán
         setContentView(R.layout.activity_main);
+
+        // Đẩy nội dung bên trong headerLayout xuống dưới status bar (nếu hệ thống bật edge-to-edge)
+        // mà vẫn giữ nền xanh liền mạch lên sát cạnh trên màn hình
+        android.view.View headerLayout = findViewById(R.id.headerLayout);
+        if (headerLayout != null) {
+            final int basePaddingTop = headerLayout.getPaddingTop();
+            ViewCompat.setOnApplyWindowInsetsListener(headerLayout, (v, insets) -> {
+                Insets statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars());
+                v.setPadding(
+                        v.getPaddingLeft(),
+                        basePaddingTop + statusBars.top,
+                        v.getPaddingRight(),
+                        v.getPaddingBottom()
+                );
+                return insets;
+            });
+        }
 
         // 1. Ánh xạ RecyclerView
         rvCourts = findViewById(R.id.rvCourts);

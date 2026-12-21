@@ -49,109 +49,84 @@
 
             <!-- Chọn Sân -->
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Badminton.TextInputLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:hint="Tên sân cầu lông"
-                app:boxCornerRadiusBottomEnd="12dp"
-                app:boxCornerRadiusBottomStart="12dp"
-                app:boxCornerRadiusTopEnd="12dp"
-                app:boxCornerRadiusTopStart="12dp"
-                app:boxStrokeColor="#059669">
+                android:hint="Tên sân cầu lông">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/edt_court_name"
+                    style="@style/Widget.Badminton.TextInputEditText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="text"
-                    android:textColor="#0F172A" />
+                    android:inputType="text" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Chọn Thời gian / Ngày thi đấu -->
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Badminton.TextInputLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:hint="Thời gian (VD: 18:00 - 20:00, 20/10)"
-                app:boxCornerRadiusBottomEnd="12dp"
-                app:boxCornerRadiusBottomStart="12dp"
-                app:boxCornerRadiusTopEnd="12dp"
-                app:boxCornerRadiusTopStart="12dp"
-                app:boxStrokeColor="#059669">
+                android:hint="Thời gian (VD: 18:00 - 20:00, 20/10)">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/edt_match_time"
+                    style="@style/Widget.Badminton.TextInputEditText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="text"
-                    android:textColor="#0F172A" />
+                    android:inputType="text" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Nhập Trình độ yêu cầu -->
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Badminton.TextInputLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:hint="Trình độ yêu cầu (VD: Mới chơi, Trung bình...)"
-                app:boxCornerRadiusBottomEnd="12dp"
-                app:boxCornerRadiusBottomStart="12dp"
-                app:boxCornerRadiusTopEnd="12dp"
-                app:boxCornerRadiusTopStart="12dp"
-                app:boxStrokeColor="#059669">
+                android:hint="Trình độ yêu cầu (VD: Mới chơi, Trung bình...)">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/edt_required_level"
+                    style="@style/Widget.Badminton.TextInputEditText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="text"
-                    android:textColor="#0F172A" />
+                    android:inputType="text" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Số lượng tuyển thêm -->
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Badminton.TextInputLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:hint="Số người cần tuyển thêm"
-                app:boxCornerRadiusBottomEnd="12dp"
-                app:boxCornerRadiusBottomStart="12dp"
-                app:boxCornerRadiusTopEnd="12dp"
-                app:boxCornerRadiusTopStart="12dp"
-                app:boxStrokeColor="#059669">
+                android:hint="Số người cần tuyển thêm">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/edt_needed_slots"
+                    style="@style/Widget.Badminton.TextInputEditText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="number"
-                    android:textColor="#0F172A" />
+                    android:inputType="number" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Ghi chú bổ sung -->
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Badminton.TextInputLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:hint="Ghi chú (Chi phí, nước uống, lưu ý...)"
-                app:boxCornerRadiusBottomEnd="12dp"
-                app:boxCornerRadiusBottomStart="12dp"
-                app:boxCornerRadiusTopEnd="12dp"
-                app:boxCornerRadiusTopStart="12dp"
-                app:boxStrokeColor="#059669">
+                android:hint="Ghi chú (Chi phí, nước uống, lưu ý...)">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/edt_match_note"
+                    style="@style/Widget.Badminton.TextInputEditText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="top"
                     android:inputType="textMultiLine"
-                    android:minLines="3"
-                    android:textColor="#0F172A" />
+                    android:minLines="3" />
             </com.google.android.material.textfield.TextInputLayout>
 
         </LinearLayout>
@@ -163,20 +138,16 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
-        android:background="#FFFFFF"
+        android:background="@color/bg_surface"
         android:elevation="8dp"
         android:padding="16dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_submit_match"
+            style="@style/Widget.Badminton.Button.Primary"
             android:layout_width="match_parent"
             android:layout_height="54dp"
-            android:backgroundTint="#059669"
-            android:text="ĐĂNG BÀI GHÉP SÂN"
-            android:textColor="#FFFFFF"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            app:cornerRadius="12dp" />
+            android:text="ĐĂNG BÀI GHÉP SÂN" />
     </LinearLayout>
 
 </RelativeLayout>

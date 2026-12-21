@@ -50,7 +50,8 @@ public class HomeFragment extends Fragment {
         rvCourts.setAdapter(courtAdapter);
 
         // 2. Kết nối tới nhánh "courts" trên Firebase Realtime Database
-        courtsRef = FirebaseDatabase.getInstance().getReference("courts");
+        courtsRef = FirebaseDatabase.getInstance("https://badminton-booking-9e3a2-default-rtdb.asia-southeast1.firebasedatabase.app/")
+                .getReference("courts");
 
         // 3. Tải dữ liệu
         loadCourtsFromFirebase();

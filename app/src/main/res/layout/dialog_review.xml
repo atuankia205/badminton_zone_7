@@ -31,7 +31,7 @@
             android:layout_height="wrap_content"
             android:text="Sân Cầu Lông ĐH Công Nghiệp"
             android:textAppearance="@style/TextAppearance.Badminton.H2"
-            android:textColor="#059669"
+            android:textColor="@color/brand_primary"
             android:textStyle="bold"
             android:layout_marginBottom="16dp"/>
 
@@ -50,15 +50,13 @@
         <!-- Ô nhập nhận xét viền bo góc -->
         <EditText
             android:id="@+id/edt_review_comment"
+            style="@style/Widget.Badminton.EditText"
             android:layout_width="match_parent"
-            android:layout_height="110dp"
-            android:background="@drawable/bg_edittext_outline"
+            android:layout_height="wrap_content"
+            android:minHeight="110dp"
             android:gravity="top|start"
             android:hint="Chia sẻ trải nghiệm của bạn về chất lượng thảm, ánh sáng, dịch vụ..."
-            android:padding="14dp"
-            android:textColorHint="#94A3B8"
-            android:textColor="#1E293B"
-            android:textSize="14sp"
+            android:inputType="textMultiLine"
             android:layout_marginBottom="24dp"/>
 
         <!-- Cụm nút bấm -->
@@ -80,13 +78,13 @@
                 android:text="Hủy"
                 android:textAllCaps="false"
                 android:letterSpacing="0"
-                android:textColor="#64748B"
+                android:textColor="@color/text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold"
-                app:backgroundTint="#E2E8F0"
-                app:cornerRadius="10dp"/>
+                app:backgroundTint="@color/bg_surface_muted"
+                app:cornerRadius="12dp"/>
 
-            <!-- Nút Gửi đánh giá: Nền xanh lá #059669 -->
+            <!-- Nút Gửi đánh giá -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_submit_rating"
                 style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
@@ -97,11 +95,11 @@
                 android:text="Gửi đánh giá"
                 android:textAllCaps="false"
                 android:letterSpacing="0"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_on_primary"
                 android:textSize="15sp"
                 android:textStyle="bold"
-                app:cornerRadius="10dp"
-                app:backgroundTint="#059669"/>
+                app:cornerRadius="12dp"
+                app:backgroundTint="@color/brand_primary"/>
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

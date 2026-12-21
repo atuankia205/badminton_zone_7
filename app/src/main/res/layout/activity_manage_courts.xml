@@ -10,7 +10,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#059669"
+        android:background="@color/brand_primary"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp"
@@ -68,29 +68,72 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="THÔNG TIN CƠ BẢN CỦA SÂN"
-                        android:textColor="#059669"
+                        android:textColor="@color/brand_primary"
                         android:textSize="15sp"
                         android:textStyle="bold"
                         android:layout_marginBottom="16dp"/>
+
+                    <!-- Bộ chọn sân có sẵn (chỉ hiển thị khi OWNER chưa gắn courtId) -->
+                    <LinearLayout
+                        android:id="@+id/layoutSelectExistingCourt"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone"
+                        android:layout_marginBottom="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Chọn sân có sẵn để quản lý:"
+                            android:textColor="@color/text_primary"
+                            android:textStyle="bold"
+                            android:layout_marginBottom="6dp"/>
+
+                        <TextView
+                            android:id="@+id/tvSelectExistingCourt"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:minHeight="52dp"
+                            android:background="@drawable/bg_input_field"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="16dp"
+                            android:paddingVertical="14dp"
+                            android:text="Chạm để chọn sân có sẵn..."
+                            android:textColor="@color/text_hint"
+                            android:textSize="15sp" />
+
+                        <TextView
+                            android:id="@+id/tvNoAvailableCourts"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:background="@color/status_warning_bg"
+                            android:padding="12dp"
+                            android:text="Hiện không còn sân có sẵn nào chưa có chủ quản lý."
+                            android:textColor="@color/status_warning_text"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+                    </LinearLayout>
 
                     <!-- 1. Tên sân -->
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Tên sân:"
-                        android:textColor="#334155"
+                        android:textColor="@color/text_primary"
                         android:textStyle="bold"
                         android:layout_marginBottom="6dp"/>
 
                     <EditText
                         android:id="@+id/etCourtName"
+                        style="@style/Widget.Badminton.EditText"
                         android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_edittext_outline"
+                        android:layout_height="52dp"
                         android:hint="VD: Sân Cầu Lông ĐH Công Nghiệp"
-                        android:paddingHorizontal="12dp"
-                        android:textColor="#0F172A"
-                        android:textSize="14sp"
                         android:layout_marginBottom="16dp"/>
 
                     <!-- 2. Địa chỉ sân -->
@@ -98,19 +141,16 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Địa chỉ sân:"
-                        android:textColor="#334155"
+                        android:textColor="@color/text_primary"
                         android:textStyle="bold"
                         android:layout_marginBottom="6dp"/>
 
                     <EditText
                         android:id="@+id/etCourtAddress"
+                        style="@style/Widget.Badminton.EditText"
                         android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_edittext_outline"
+                        android:layout_height="52dp"
                         android:hint="VD: 298 Đ. Cầu Diễn, Minh Khai, Bắc Từ Liêm, Hà Nội"
-                        android:paddingHorizontal="12dp"
-                        android:textColor="#0F172A"
-                        android:textSize="14sp"
                         android:layout_marginBottom="16dp"/>
 
                     <!-- 3. Số lượng sân con -->
@@ -118,20 +158,17 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Số sân (Số lượng sân con):"
-                        android:textColor="#334155"
+                        android:textColor="@color/text_primary"
                         android:textStyle="bold"
                         android:layout_marginBottom="6dp"/>
 
                     <EditText
                         android:id="@+id/etCourtCount"
+                        style="@style/Widget.Badminton.EditText"
                         android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_edittext_outline"
+                        android:layout_height="52dp"
                         android:hint="VD: 8"
                         android:inputType="number"
-                        android:paddingHorizontal="12dp"
-                        android:textColor="#0F172A"
-                        android:textSize="14sp"
                         android:layout_marginBottom="16dp"/>
 
                     <!-- 4. Số tiền sân / Bảng giá -->
@@ -139,20 +176,17 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Số tiền sân (VNĐ / giờ):"
-                        android:textColor="#334155"
+                        android:textColor="@color/text_primary"
                         android:textStyle="bold"
                         android:layout_marginBottom="6dp"/>
 
                     <EditText
                         android:id="@+id/etCourtPrice"
+                        style="@style/Widget.Badminton.EditText"
                         android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_edittext_outline"
+                        android:layout_height="52dp"
                         android:hint="VD: 80000"
                         android:inputType="number"
-                        android:paddingHorizontal="12dp"
-                        android:textColor="#0F172A"
-                        android:textSize="14sp"
                         android:layout_marginBottom="8dp"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -160,13 +194,10 @@
             <!-- Nút Lưu Thay Đổi -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSaveCourtInfo"
+                style="@style/Widget.Badminton.Button.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="54dp"
-                android:text="LƯU THAY ĐỔI"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                app:backgroundTint="#059669"
-                app:cornerRadius="12dp" />
+                android:text="LƯU THAY ĐỔI" />
 
         </LinearLayout>
     </ScrollView>

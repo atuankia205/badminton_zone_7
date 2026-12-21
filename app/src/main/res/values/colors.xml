@@ -22,4 +22,26 @@
 
     <!-- Màu cho Dashboard Chủ sân -->
 
+    <!-- Bảng màu chuẩn dùng chung (WCAG AA Light Mode) -->
+    <color name="brand_primary">#15803D</color>
+    <color name="brand_primary_dark">#166534</color>
+    <color name="brand_primary_soft">#DCFCE7</color>
+
+    <color name="bg_screen">#F8FAFC</color>
+    <color name="bg_surface">#FFFFFF</color>
+    <color name="bg_surface_muted">#F1F5F9</color>
+
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#475569</color>
+    <color name="text_hint">#64748B</color>
+    <color name="text_on_primary">#FFFFFF</color>
+
+    <color name="border_default">#CBD5E1</color>
+    <color name="border_subtle">#E2E8F0</color>
+
+    <color name="status_warning_text">#B45309</color>
+    <color name="status_warning_bg">#FEF3C7</color>
+    <color name="status_error">#DC2626</color>
+    <color name="status_info">#0369A1</color>
+
 </resources>

@@ -59,7 +59,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:text="80.000đ/giờ"
-        android:textColor="#16A34A"
+        android:textColor="@color/brand_primary"
         android:textSize="18sp"
         android:textStyle="bold" />
 
@@ -77,7 +77,7 @@
             android:text="Xem chi tiết"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
-            app:backgroundTint="#16A34A"
+            app:backgroundTint="@color/brand_primary"
             app:cornerRadius="12dp" />
 
         <com.google.android.material.button.MaterialButton
@@ -88,10 +88,10 @@
             android:layout_weight="1"
             android:text="Chỉ đường"
             android:textAllCaps="false"
-            android:textColor="#16A34A"
-            app:backgroundTint="#FFFFFF"
+            android:textColor="@color/brand_primary"
+            app:backgroundTint="@color/bg_surface"
             app:cornerRadius="12dp"
-            app:strokeColor="#16A34A"
+            app:strokeColor="@color/brand_primary"
             app:strokeWidth="1dp" />
 
     </LinearLayout>

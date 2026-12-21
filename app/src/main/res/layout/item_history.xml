@@ -40,7 +40,7 @@
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="4dp"
                 android:text="Đã xác nhận"
-                android:textColor="#16A34A"
+                android:textColor="@color/brand_primary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -66,7 +66,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="Tổng tiền: 120.000đ"
-            android:textColor="#059669"
+            android:textColor="@color/brand_primary"
             android:textSize="15sp"
             android:textStyle="bold" />
 

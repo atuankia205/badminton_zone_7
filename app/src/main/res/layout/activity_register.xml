@@ -2,6 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/bg_screen"
     android:orientation="vertical"
     android:padding="24dp"
     android:gravity="center">
@@ -10,64 +11,64 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Tạo Tài Khoản"
-        android:textSize="28sp"
+        android:textColor="@color/text_primary"
+        android:textSize="24sp"
         android:textStyle="bold"
         android:layout_marginBottom="32dp"/>
 
     <EditText
         android:id="@+id/etFullName"
+        style="@style/Widget.Badminton.EditText"
         android:layout_width="match_parent"
-        android:layout_height="50dp"
+        android:layout_height="54dp"
         android:hint="Họ và tên"
         android:inputType="textPersonName"
-        android:background="@android:drawable/edit_text"
-        android:padding="12dp"
         android:layout_marginBottom="16dp"/>
 
     <EditText
         android:id="@+id/etPhone"
+        style="@style/Widget.Badminton.EditText"
         android:layout_width="match_parent"
-        android:layout_height="50dp"
+        android:layout_height="54dp"
         android:hint="Số điện thoại"
         android:inputType="phone"
-        android:background="@android:drawable/edit_text"
-        android:padding="12dp"
         android:layout_marginBottom="16dp"/>
 
     <EditText
         android:id="@+id/etRegEmail"
+        style="@style/Widget.Badminton.EditText"
         android:layout_width="match_parent"
-        android:layout_height="50dp"
+        android:layout_height="54dp"
         android:hint="Email"
         android:inputType="textEmailAddress"
-        android:background="@android:drawable/edit_text"
-        android:padding="12dp"
         android:layout_marginBottom="16dp"/>
 
     <EditText
         android:id="@+id/etRegPassword"
+        style="@style/Widget.Badminton.EditText"
         android:layout_width="match_parent"
-        android:layout_height="50dp"
+        android:layout_height="54dp"
         android:hint="Mật khẩu (ít nhất 6 ký tự)"
         android:inputType="textPassword"
-        android:background="@android:drawable/edit_text"
-        android:padding="12dp"
         android:layout_marginBottom="24dp"/>
 
     <Button
         android:id="@+id/btnRegister"
+        style="@style/Widget.Badminton.Button.Primary"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Đăng Ký"
-        android:backgroundTint="#FF9800"
-        android:textColor="@android:color/white"/>
+        android:layout_height="54dp"
+        android:text="ĐĂNG KÝ"
+        android:backgroundTint="@color/brand_primary"
+        android:textColor="@color/text_on_primary"/>
 
     <TextView
         android:id="@+id/tvGoToLogin"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Đã có tài khoản? Quay lại đăng nhập"
-        android:layout_marginTop="16dp"
-        android:textColor="#2196F3"
+        android:layout_marginTop="20dp"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:textColor="@color/brand_primary"
         android:clickable="true"/>
 </LinearLayout>

@@ -36,11 +36,10 @@
 
     <EditText
         android:id="@+id/etSubCourtId"
+        style="@style/Widget.Badminton.EditText"
         android:layout_width="match_parent"
-        android:layout_height="50dp"
-        android:background="@android:drawable/edit_text"
+        android:layout_height="52dp"
         android:hint="VD: SAN_SO_1"
-        android:paddingHorizontal="12dp"
         android:layout_marginBottom="20dp"
         android:inputType="text"/>
 
@@ -49,17 +48,16 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Khung giờ"
-        android:textColor="#334155"
+        android:textColor="@color/text_primary"
         android:textStyle="bold"
         android:layout_marginBottom="8dp"/>
 
     <EditText
         android:id="@+id/etTimeSlot"
+        style="@style/Widget.Badminton.EditText"
         android:layout_width="match_parent"
-        android:layout_height="50dp"
-        android:background="@android:drawable/edit_text"
+        android:layout_height="52dp"
         android:hint="VD: 18:00 - 19:00"
-        android:paddingHorizontal="12dp"
         android:layout_marginBottom="24dp"
         android:inputType="text"/>
 
@@ -114,12 +112,9 @@
     <!-- Nút Cập nhật -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnUpdateStatus"
+        style="@style/Widget.Badminton.Button.Primary"
         android:layout_width="match_parent"
-        android:layout_height="60dp"
-        android:text="CẬP NHẬT TRẠNG THÁI"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        app:backgroundTint="#F59E0B"
-        app:cornerRadius="12dp" />
+        android:layout_height="56dp"
+        android:text="CẬP NHẬT TRẠNG THÁI" />
 
 </LinearLayout>

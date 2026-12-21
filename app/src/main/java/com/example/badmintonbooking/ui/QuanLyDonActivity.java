@@ -82,25 +82,26 @@ public class QuanLyDonActivity extends AppCompatActivity {
                     return;
                 }
 
-                // Lấy tên sân và mã sân của chủ sân này
+                // Lấy tên sân và mã sân của chủ sân này (KHÔNG fallback về court_01)
                 myCourtName = snapshot.child("courtName").getValue(String.class);
-                if (myCourtName == null || myCourtName.isEmpty()) {
+                if (myCourtName == null || myCourtName.trim().isEmpty()) {
                     myCourtName = snapshot.child("managedCourtName").getValue(String.class);
                 }
-                if (myCourtName == null || myCourtName.isEmpty()) {
-                    if ("haitest@gmail.com".equalsIgnoreCase(email)) {
-                        myCourtName = "Sân Cầu Lông ĐH Công Nghiệp";
-                    }
+                if (myCourtName != null && myCourtName.trim().isEmpty()) {
+                    myCourtName = null;
                 }
 
                 myCourtId = snapshot.child("courtId").getValue(String.class);
-                if (myCourtId == null || myCourtId.isEmpty()) {
+                if (myCourtId == null || myCourtId.trim().isEmpty()) {
                     myCourtId = snapshot.child("managedCourtId").getValue(String.class);
                 }
-                if (myCourtId == null || myCourtId.isEmpty()) {
-                    if ("haitest@gmail.com".equalsIgnoreCase(email)) {
-                        myCourtId = "court_01";
-                    }
+                if (myCourtId != null && myCourtId.trim().isEmpty()) {
+                    myCourtId = null;
+                }
+
+                if (myCourtId == null && myCourtName == null) {
+                    showNoCourtConfiguredState();
+                    return;
                 }
 
                 // Lọc đơn chỉ thuộc về cụm sân của chủ sân này
@@ -300,10 +301,38 @@ public class QuanLyDonActivity extends AppCompatActivity {
         }
     }
 
+    private void showNoCourtConfiguredState() {
+        activeBookingId = null;
+        if (tvCourtName != null) {
+            tvCourtName.setText("Chưa thiết lập sân");
+        }
+        if (tvBookingInfo != null) {
+            tvBookingInfo.setText("Tài khoản chủ sân chưa gắn sân nào. Vui lòng vào Quản lý sân & Bảng giá để thiết lập sân của bạn.");
+        }
+        if (tvStatus != null) {
+            tvStatus.setText("CHƯA THIẾT LẬP SÂN");
+            tvStatus.setBackgroundColor(Color.parseColor("#FEF3C7"));
+            tvStatus.setTextColor(Color.parseColor("#B45309"));
+        }
+        if (btnDuyetDon != null) {
+            btnDuyetDon.setEnabled(false);
+            btnDuyetDon.setAlpha(0.4f);
+            btnDuyetDon.setText("DUYỆT ĐƠN NÀY");
+        }
+        if (btnHoanThanh != null) {
+            btnHoanThanh.setEnabled(false);
+            btnHoanThanh.setAlpha(0.4f);
+            btnHoanThanh.setText("XÁC NHẬN HOÀN THÀNH CA CHƠI");
+        }
+    }
+
     private void showEmptyBookingState() {
         activeBookingId = null;
         if (tvCourtName != null) {
-            tvCourtName.setText(myCourtName != null ? myCourtName : "Sân Cầu Lông ĐH Công Nghiệp");
+            String displayName = (myCourtName != null && !myCourtName.isEmpty())
+                    ? myCourtName
+                    : (myCourtId != null ? myCourtId : "Chưa thiết lập sân");
+            tvCourtName.setText(displayName);
         }
         if (tvBookingInfo != null) {
             tvBookingInfo.setText("Hiện tại cụm sân của bạn chưa có đơn đặt nào cần duyệt.");

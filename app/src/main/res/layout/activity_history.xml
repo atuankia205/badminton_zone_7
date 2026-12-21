@@ -4,15 +4,15 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8FAFC"
-    android:orientation="vertical"
-    android:paddingTop="36dp">
+    android:background="@color/bg_screen"
+    android:orientation="vertical">
 
     <!-- Header xanh lá chủ đạo -->
     <LinearLayout
+        android:id="@+id/headerLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#059669"
+        android:background="@color/brand_primary"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:padding="16dp">
@@ -57,9 +57,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:text="Tất cả"
-                android:textColor="#059669"
+                android:textColor="@color/brand_primary"
                 app:cornerRadius="20dp"
-                app:strokeColor="#059669"
+                app:strokeColor="@color/brand_primary"
                 app:strokeWidth="2dp"
                 android:backgroundTint="#DCFCE7"/>
 

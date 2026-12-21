@@ -41,7 +41,7 @@
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="4dp"
                 android:text="Cần tuyển 1/4"
-                android:textColor="#F97316"
+                android:textColor="#C2410C"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </RelativeLayout>
@@ -88,7 +88,7 @@
             android:id="@+id/btn_join_match"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:backgroundTint="#16A34A"
+            android:backgroundTint="@color/brand_primary"
             android:text="ĐĂNG KÝ THAM GIA"
             android:textColor="#FFFFFF"
             android:textSize="14sp"

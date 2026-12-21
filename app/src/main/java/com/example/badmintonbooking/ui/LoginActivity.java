@@ -57,8 +57,34 @@ public class LoginActivity extends AppCompatActivity {
         btnLogin = findViewById(R.id.btnLogin);
         tvGoToRegister = findViewById(R.id.tvGoToRegister);
 
+        Button btnQuickPlayer = findViewById(R.id.btnQuickPlayer);
+        Button btnQuickOwner = findViewById(R.id.btnQuickOwner);
+        Button btnQuickAdmin = findViewById(R.id.btnQuickAdmin);
+
+        if (btnQuickPlayer != null) {
+            btnQuickPlayer.setOnClickListener(v ->
+                    fillQuickAccount("atuankia205@gmail.com", "Tuan2005", "Người chơi"));
+        }
+        if (btnQuickOwner != null) {
+            btnQuickOwner.setOnClickListener(v ->
+                    fillQuickAccount("chusan1@gmail.com", "123456", "Chủ sân"));
+        }
+        if (btnQuickAdmin != null) {
+            btnQuickAdmin.setOnClickListener(v ->
+                    fillQuickAccount("admin2@gmail.com", "123456", "Admin"));
+        }
+
         tvGoToRegister.setOnClickListener(v -> startActivity(new Intent(LoginActivity.this, RegisterActivity.class)));
         btnLogin.setOnClickListener(v -> loginUser());
+    }
+
+    private void fillQuickAccount(String email, String password, String roleLabel) {
+        etEmail.setError(null);
+        etPassword.setError(null);
+        etEmail.setText(email);
+        etPassword.setText(password);
+        etEmail.setSelection(email.length());
+        Toast.makeText(this, "Đã điền tài khoản " + roleLabel, Toast.LENGTH_SHORT).show();
     }
 
     private void loginUser() {
